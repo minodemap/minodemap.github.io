@@ -61,5 +61,52 @@
   </a>
 </main>
 <footer>画面は常に最新版が表示されます</footer>
+
+<div id="gate" style="position:fixed;inset:0;background:#16294d;display:flex;align-items:center;justify-content:center;z-index:99;padding:16px">
+  <div style="background:#fff;border-radius:14px;padding:26px 22px;max-width:380px;width:100%;text-align:center">
+    <h2 style="margin:0 0 6px;color:#16294d;font-size:20px">現場ツール集</h2>
+    <p style="margin:0 0 16px;font-size:13px;color:#44536b">合言葉を入力してください<br>（地盤調査データベースと同じ合言葉です）</p>
+    <input id="gateUrl" type="url" placeholder="接続URL（初回のみ）" autocomplete="off"
+      style="width:100%;padding:12px;font-size:16px;border:1px solid #c4d0e4;border-radius:8px;margin-bottom:10px;display:none">
+    <input id="gatePass" type="password" placeholder="合言葉" autocomplete="current-password"
+      style="width:100%;padding:12px;font-size:16px;border:1px solid #c4d0e4;border-radius:8px;margin-bottom:12px">
+    <button id="gateBtn" style="width:100%;padding:13px;font-size:16px;background:#16294d;color:#fff;border:0;border-radius:8px;cursor:pointer">開く</button>
+    <p id="gateMsg" style="margin:12px 0 0;font-size:13px;color:#b3261e;min-height:18px"></p>
+  </div>
+</div>
+<script>
+(function(){
+  var LS_SET='jiban.html.settings',LS_AUTH='jiban.html.auth';
+  function settings(){try{return JSON.parse(localStorage.getItem(LS_SET)||'{}')}catch(e){return{}}}
+  function auth(){try{return JSON.parse(localStorage.getItem(LS_AUTH)||'null')}catch(e){return null}}
+  var gate=document.getElementById('gate');
+  var a=auth();
+  if(a&&a.passphrase&&a.expires>Date.now()){gate.remove();return;}
+  var st=settings();
+  if(!st.url)document.getElementById('gateUrl').style.display='block';
+  function open(){
+    var pass=document.getElementById('gatePass').value;
+    var url=st.url||document.getElementById('gateUrl').value.trim();
+    var msg=document.getElementById('gateMsg');
+    if(!pass){msg.textContent='合言葉を入力してください';return;}
+    if(!url){msg.textContent='接続URLを入力してください';return;}
+    msg.style.color='#44536b';msg.textContent='確認中…';
+    fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({action:'auth',passphrase:pass}),redirect:'follow',cache:'no-store'})
+    .then(function(r){return r.text();})
+    .then(function(t){
+      var d;try{d=JSON.parse(t)}catch(e){d=null}
+      if(d&&(d.ok||d.success||d.authenticated)){
+        if(!st.url){st.url=url;localStorage.setItem(LS_SET,JSON.stringify(st));}
+        localStorage.setItem(LS_AUTH,JSON.stringify({passphrase:pass,expires:Date.now()+30*864e5}));
+        gate.remove();
+      }else{msg.style.color='#b3261e';msg.textContent='合言葉が違います';}
+    })
+    .catch(function(){msg.style.color='#b3261e';msg.textContent='接続先に届きませんでした。URLと通信環境を確認してください';});
+  }
+  document.getElementById('gateBtn').addEventListener('click',open);
+  document.getElementById('gatePass').addEventListener('keydown',function(e){if(e.key==='Enter')open();});
+})();
+</script>
 </body>
 </html>
