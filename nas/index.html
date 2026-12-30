@@ -1,0 +1,867 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NASファイラー</title>
+<meta name="theme-color" content="#16294d">
+<style>
+:root{--navy:#16294d;--navy2:#223c6b;--line:#d7e0ef;--bg:#eef2f8;--mut:#5a6b85;--red:#b3261e;--sel:#dbe7fb;--hover:#f0f5fd}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:#1c2a42;font-size:14px}
+button{font:inherit;cursor:pointer}
+header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.02em}
+header .sub{font-size:12px;opacity:.8}
+header .sp{flex:1}
+#accountLabel{font-size:13px;opacity:.95}
+.hbtn{background:#ffffff22;color:#fff;border:1px solid #ffffff55;border-radius:8px;padding:7px 12px}
+.hbtn:hover{background:#ffffff38}
+#toolbar{background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:8px 10px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.tbtn{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 11px;display:inline-flex;gap:6px;align-items:center;min-height:38px}
+.tbtn:hover{background:var(--hover)}.tbtn:disabled{opacity:.4;cursor:default}
+.tbtn.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+.tbtn.danger{color:var(--red)}
+.sep{width:1px;height:24px;background:var(--line);margin:0 2px}
+#searchBox{display:flex;gap:6px;margin-left:auto}
+#searchInput{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;width:190px}
+#crumbs{background:#fff;border-bottom:1px solid var(--line);padding:7px 12px;display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:13px}
+.crumb{border:0;background:none;padding:4px 7px;border-radius:6px;color:var(--navy);font-weight:600}
+.crumb:hover{background:var(--hover)}.crumb.drop{background:var(--sel);outline:2px dashed var(--navy2)}
+.csep{color:var(--mut)}
+main{display:flex;align-items:stretch;min-height:calc(100vh - 190px)}
+#tree{width:250px;background:#fff;border-right:1px solid var(--line);padding:10px 6px;overflow:auto;flex:none}
+#tree h2{font-size:12px;color:var(--mut);margin:2px 8px 8px}
+.tnode{margin:0}
+.trow{display:flex;align-items:center;gap:5px;padding:6px 8px;border-radius:7px;cursor:pointer;white-space:nowrap;overflow:hidden}
+.trow:hover{background:var(--hover)}.trow.cur{background:var(--sel);font-weight:700}
+.trow.drop{background:var(--sel);outline:2px dashed var(--navy2)}
+.tgl{width:18px;height:18px;flex:none;border:0;background:none;color:var(--mut);padding:0;font-size:11px}
+.tname{overflow:hidden;text-overflow:ellipsis}
+.tkids{margin-left:17px;border-left:1px solid var(--line);padding-left:3px}
+#pane{flex:1;min-width:0;background:#fff;position:relative}
+#listWrap{overflow:auto;max-height:calc(100vh - 205px)}
+table{width:100%;border-collapse:collapse}
+th{position:sticky;top:0;background:#f6f9fd;text-align:left;font-size:12px;color:var(--mut);padding:9px 10px;border-bottom:1px solid var(--line);z-index:2;cursor:pointer;user-select:none;white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid #edf1f8;vertical-align:middle}
+tr.item{cursor:pointer}tr.item:hover td{background:var(--hover)}tr.item.sel td{background:var(--sel)}
+tr.item.drop td{background:var(--sel);outline:2px dashed var(--navy2);outline-offset:-2px}
+.nm{display:flex;align-items:center;gap:9px;min-width:0}
+.nm .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+.pth{font-size:11px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ic{width:26px;height:26px;flex:none;display:grid;place-items:center}
+.ic svg{width:24px;height:24px}
+.num{white-space:nowrap;color:#33465f}.mut{color:var(--mut)}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--navy)}
+#grid{display:none;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;padding:14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px 8px 10px;text-align:center;cursor:pointer;position:relative;background:#fff}
+.card:hover{background:var(--hover)}.card.sel{background:var(--sel);border-color:var(--navy2)}
+.card .ic{width:44px;height:44px;margin:0 auto}.card .ic svg{width:42px;height:42px}
+.card .t{margin-top:7px;font-size:12.5px;word-break:break-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .s{font-size:11px;color:var(--mut);margin-top:3px}
+.card input{position:absolute;top:7px;left:7px}
+#empty{padding:48px 20px;text-align:center;color:var(--mut);display:none}
+#status{position:sticky;bottom:0;background:#f6f9fd;border-top:1px solid var(--line);padding:7px 12px;font-size:12.5px;color:var(--mut);display:flex;gap:14px;flex-wrap:wrap}
+#dropOverlay{position:fixed;inset:0;background:#16294dcc;color:#fff;display:none;place-items:center;z-index:80;text-align:center;padding:20px}
+#dropOverlay.on{display:grid}
+#dropOverlay .box{border:3px dashed #fff;border-radius:18px;padding:44px 34px;font-size:20px;font-weight:700}
+#login{position:fixed;inset:0;background:var(--navy);display:none;align-items:center;justify-content:center;z-index:90;padding:16px}
+#login.on{display:flex}
+.lcard{background:#fff;border-radius:16px;padding:28px 24px;max-width:400px;width:100%;box-shadow:0 18px 50px #0006}
+.lcard h2{margin:0 0 4px;color:var(--navy);font-size:21px}
+.lcard p{margin:0 0 18px;color:var(--mut);font-size:13px;line-height:1.6}
+.lcard label{display:block;font-size:12.5px;font-weight:700;color:var(--navy);margin:12px 0 5px}
+.lcard input{width:100%;padding:12px;font-size:16px;border:1px solid #c4d0e4;border-radius:9px}
+#loginBtn{width:100%;margin-top:20px;padding:14px;font-size:16px;background:var(--navy);color:#fff;border:0;border-radius:9px;font-weight:700}
+#loginBtn:disabled{opacity:.55}
+#loginMsg{margin:12px 0 0;font-size:13px;color:var(--red);min-height:18px;text-align:center}
+#otpWrap{display:none}
+.modal{position:fixed;inset:0;background:#101d33aa;display:none;align-items:center;justify-content:center;z-index:95;padding:16px}
+.modal.on{display:flex}
+.mcard{background:#fff;border-radius:14px;padding:22px;max-width:440px;width:100%;max-height:85vh;overflow:auto}
+.mcard h3{margin:0 0 12px;color:var(--navy)}
+.mcard input[type=text]{width:100%;padding:11px;font-size:16px;border:1px solid #c4d0e4;border-radius:8px}
+.mrow{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.mlist{font-size:13px;background:#f6f9fd;border:1px solid var(--line);border-radius:8px;padding:10px 12px;max-height:180px;overflow:auto;word-break:break-all}
+#uploads{position:fixed;right:14px;bottom:14px;width:min(360px,calc(100vw - 28px));background:#fff;border:1px solid var(--line);border-radius:13px;box-shadow:0 12px 34px #16294d33;z-index:70;display:none;overflow:hidden}
+#uploads.on{display:block}
+#uploads h3{margin:0;padding:11px 14px;background:var(--navy);color:#fff;font-size:14px;display:flex;justify-content:space-between}
+#uploads h3 button{background:none;border:0;color:#fff;font-size:16px}
+.up{padding:9px 14px;border-bottom:1px solid #edf1f8;font-size:12.5px}
+.up .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.bar{height:7px;background:#e3ebf7;border-radius:99px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--navy2);width:0;transition:width .2s}
+.up .st{color:var(--mut);margin-top:4px}.up.err .st{color:var(--red)}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#16294d;color:#fff;padding:11px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:92vw;text-align:center;font-size:13.5px}
+#toast.on{opacity:1;transform:translateX(-50%)}
+#ctx{position:fixed;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #16294d33;z-index:96;display:none;padding:5px;min-width:180px}
+#ctx button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 11px;border-radius:7px}
+#ctx button:hover{background:var(--hover)}#ctx button.danger{color:var(--red)}
+#loading{position:fixed;inset:0;background:#ffffffb8;display:none;place-items:center;z-index:60}
+#loading.on{display:grid}
+.spin{width:42px;height:42px;border:5px solid var(--line);border-top-color:var(--navy);border-radius:50%;animation:sp .8s linear infinite;margin:0 auto 12px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#treeBtn{display:none}
+@media(max-width:760px){
+ #tree{position:fixed;left:0;top:0;bottom:0;z-index:65;transform:translateX(-105%);transition:.25s;box-shadow:0 0 40px #0005;width:270px}
+ #tree.on{transform:none}
+ #treeBtn{display:inline-flex}
+ #searchBox{margin-left:0;width:100%}#searchInput{flex:1;width:auto}
+ .hideS{display:none}
+ th:nth-child(4),td:nth-child(4){display:none}
+ #listWrap{max-height:none}
+ main{min-height:0}
+ header .sub{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <button class="hbtn" id="treeBtn" type="button">☰ フォルダ</button>
+  <h1>NASファイラー</h1>
+  <span class="sub">会社のSynology（QuickConnect経由）／同期ではなく、その場で見て操作します</span>
+  <span class="sp"></span>
+  <span id="accountLabel"></span>
+  <button class="hbtn" id="logoutBtn" type="button">ログアウト</button>
+</header>
+
+<div id="toolbar">
+  <button class="tbtn" id="backBtn" type="button" title="戻る">←</button>
+  <button class="tbtn" id="fwdBtn" type="button" title="進む">→</button>
+  <button class="tbtn" id="upBtn" type="button" title="上のフォルダへ">↑ 上へ</button>
+  <button class="tbtn" id="reloadBtn" type="button">⟳ 更新</button>
+  <span class="sep hideS"></span>
+  <button class="tbtn primary" id="uploadBtn" type="button">⬆ アップロード</button>
+  <button class="tbtn" id="mkdirBtn" type="button">＋ 新規フォルダ</button>
+  <button class="tbtn" id="downloadBtn" type="button" disabled>⬇ ダウンロード</button>
+  <button class="tbtn hideS" id="openBtn" type="button" disabled>開く</button>
+  <button class="tbtn hideS" id="renameBtn" type="button" disabled>名前変更</button>
+  <button class="tbtn hideS" id="copyBtn" type="button" disabled>コピー</button>
+  <button class="tbtn hideS" id="cutBtn" type="button" disabled>切り取り</button>
+  <button class="tbtn" id="pasteBtn" type="button" disabled>貼り付け</button>
+  <button class="tbtn danger" id="deleteBtn" type="button" disabled>🗑 削除</button>
+  <button class="tbtn" id="viewBtn" type="button" title="表示切替">▦</button>
+  <div id="searchBox">
+    <input id="searchInput" type="search" placeholder="このフォルダ以下を検索">
+    <button class="tbtn" id="searchBtn" type="button">検索</button>
+    <button class="tbtn" id="searchClearBtn" type="button" style="display:none">検索解除</button>
+  </div>
+  <input type="file" id="fileInput" multiple hidden>
+</div>
+
+<nav id="crumbs"></nav>
+
+<main>
+  <aside id="tree"><h2>共有フォルダ</h2><div id="treeBody"></div></aside>
+  <section id="pane">
+    <div id="listWrap">
+      <table id="table">
+        <thead><tr>
+          <th style="width:38px"><input type="checkbox" id="checkAll" title="すべて選択"></th>
+          <th data-sort="name">名前 <span class="arr"></span></th>
+          <th data-sort="size" style="width:110px">サイズ <span class="arr"></span></th>
+          <th data-sort="type" style="width:110px">種類 <span class="arr"></span></th>
+          <th data-sort="mtime" style="width:160px">更新日時 <span class="arr"></span></th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div id="grid"></div>
+      <div id="empty"></div>
+    </div>
+    <div id="status"><span id="statusMain"></span><span id="statusSel"></span><span class="hideS">ファイルはこの画面へドラッグ＆ドロップでもアップロードできます</span></div>
+  </section>
+</main>
+
+<div id="dropOverlay"><div class="box">ここにドロップして<br><span id="dropWhere"></span>へアップロード</div></div>
+
+<div id="login">
+  <form class="lcard" id="loginForm">
+    <h2>NASファイラー</h2>
+    <p>会社のSynologyへ、<b>個人のアカウント</b>でログインしてください。<br>
+    パスワードは保存されません。自動でログアウトされたときだけ、もう一度入力してください。</p>
+    <label for="accountInput">アカウント</label>
+    <input id="accountInput" autocomplete="username" autocapitalize="none" required>
+    <label for="passwordInput">パスワード</label>
+    <input id="passwordInput" type="password" autocomplete="current-password" required>
+    <div id="otpWrap">
+      <label for="otpInput">確認コード（2段階認証）</label>
+      <input id="otpInput" inputmode="numeric" autocomplete="one-time-code">
+    </div>
+    <button id="loginBtn" type="submit">ログイン</button>
+    <p id="loginMsg"></p>
+  </form>
+</div>
+
+<div class="modal" id="modal"><div class="mcard">
+  <h3 id="modalTitle"></h3>
+  <div id="modalBody"></div>
+  <div class="mrow" id="modalBtns"></div>
+</div></div>
+
+<div id="uploads"><h3><span>アップロード</span><button type="button" id="uploadsClose">×</button></h3><div id="uploadList"></div></div>
+<div id="ctx"></div>
+<div id="loading"><div style="text-align:center"><div class="spin"></div><div id="loadingText">読み込み中…</div></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const WORKER = "https://minodemap-db.minodemap.workers.dev";
+const $ = (id) => document.getElementById(id);
+const store = {
+  get sid(){ return localStorage.getItem("nasfiler.sid") || ""; },
+  set sid(v){ v ? localStorage.setItem("nasfiler.sid", v) : localStorage.removeItem("nasfiler.sid"); },
+  get account(){ return localStorage.getItem("nasfiler.account") || ""; },
+  set account(v){ v ? localStorage.setItem("nasfiler.account", v) : localStorage.removeItem("nasfiler.account"); },
+  get path(){ return localStorage.getItem("nasfiler.path") || ""; },
+  set path(v){ v ? localStorage.setItem("nasfiler.path", v) : localStorage.removeItem("nasfiler.path"); },
+  get view(){ return localStorage.getItem("nasfiler.view") || "list"; },
+  set view(v){ localStorage.setItem("nasfiler.view", v); },
+};
+let sid = store.sid, account = store.account;
+let shares = [], items = [], currentPath = null; // null = 共有フォルダ一覧
+let selected = new Set(), clipboard = null, searchResults = null;
+let historyStack = [], historyIdx = -1;
+let sortKey = "name", sortDir = 1, viewMode = store.view;
+let treeChildren = new Map(), treeOpen = new Set();
+
+const ERR = {
+  100:"不明なエラーです",101:"パラメータが不正です",102:"APIが存在しません",103:"メソッドが存在しません",
+  104:"このバージョンでは使えません",105:"権限がありません",106:"セッションがタイムアウトしました",
+  107:"別の場所でログインされたため切断されました",119:"セッションが切れました",
+  400:"アカウントかパスワードが違います",401:"アカウントが無効です",402:"権限がありません",
+  403:"確認コード（2段階認証）が必要です",404:"確認コードが違います",406:"2段階認証が必要です",
+  407:"IPアドレスがブロックされています",408:"同じ名前のファイル／フォルダがあります",
+  409:"操作に失敗しました",410:"ファイルが見つかりません",411:"読み取り専用です",
+  412:"名前が不正です",413:"ファイルが大きすぎます",414:"同じ名前のファイルがあります",
+  1100:"フォルダを作成できませんでした",1101:"最大フォルダ数を超えています",
+  1200:"削除できませんでした",1400:"コピー／移動できませんでした",
+};
+function errText(r){ return (r && r.code && ERR[r.code]) || (r && r.error) || "失敗しました"; }
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("on"),3400); }
+function loading(on, text){ $("loading").classList.toggle("on", !!on); if(text) $("loadingText").textContent=text; }
+function esc(s){ return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmtSize(n){ if(n==null||isNaN(n)) return "—"; if(n<1024) return n+" B";
+  const u=["KB","MB","GB","TB"]; let v=n; for(const x of u){ v/=1024; if(v<1024) return (v>=100?v.toFixed(0):v.toFixed(1))+" "+x; } return v.toFixed(1)+" PB"; }
+function fmtDate(sec){ if(!sec) return "—"; const d=new Date(sec*1000);
+  return d.getFullYear()+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+String(d.getDate()).padStart(2,"0")+" "+
+         String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+function extOf(name){ const m=/\.([^.]+)$/.exec(name||""); return m?m[1].toLowerCase():""; }
+function typeOf(it){ if(it.isdir) return "フォルダ"; const e=extOf(it.name); return e? e.toUpperCase()+" ファイル":"ファイル"; }
+
+async function api(action, extra={}){
+  const r = await fetch(WORKER+"/nas/api", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({action, sid, ...extra})});
+  const data = await r.json().catch(()=>({ok:false,error:"応答が読めませんでした"}));
+  if(!data.ok && [106,107,119].includes(data.code) && action!=="login"){
+    showLogin("自動でログアウトされました。もう一度ログインしてください。");
+    const e=new Error("session"); e.session=true; throw e;
+  }
+  return data;
+}
+
+// ---- アイコン ----
+function icon(it){
+  if(it.isdir) return `<span class="ic"><svg viewBox="0 0 24 24"><path fill="#f2b63c" d="M3 5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H3z"/><path fill="#ffd25e" d="M3 8h18a1 1 0 0 1 1 1l-1.6 9.2A2 2 0 0 1 18.4 20H5.6a2 2 0 0 1-2-1.8L2 9a1 1 0 0 1 1-1z"/></svg></span>`;
+  const e=extOf(it.name);
+  const conf={pdf:["#d64541","PDF"],doc:["#2b579a","W"],docx:["#2b579a","W"],xls:["#217346","X"],xlsx:["#217346","X"],
+    ppt:["#d24726","P"],pptx:["#d24726","P"],zip:["#8a6d1f","ZIP"],jww:["#16294d","JWW"],dxf:["#16294d","DXF"],
+    jpg:["#3a8f5f","IMG"],jpeg:["#3a8f5f","IMG"],png:["#3a8f5f","IMG"],gif:["#3a8f5f","IMG"],heic:["#3a8f5f","IMG"],
+    mp4:["#6b4fa1","MP4"],mov:["#6b4fa1","MOV"],txt:["#5a6b85","TXT"],csv:["#217346","CSV"]}[e]||["#8fa3bd",e?e.slice(0,4).toUpperCase():"FILE"];
+  return `<span class="ic"><svg viewBox="0 0 24 24"><path fill="#fff" stroke="#c4d0e4" d="M6 2h8l5 5v15H6z"/><path fill="#e3ebf7" d="M14 2l5 5h-5z"/><rect x="4" y="13" width="16" height="6" rx="1" fill="${conf[0]}"/><text x="12" y="17.6" font-size="4.6" fill="#fff" text-anchor="middle" font-weight="bold">${esc(conf[1])}</text></svg></span>`;
+}
+
+// ---- ログイン ----
+function showLogin(msg){
+  $("login").classList.add("on");
+  $("accountInput").value = account || "";
+  $("passwordInput").value = "";
+  $("loginMsg").textContent = msg || "";
+  setTimeout(()=> ($( "accountInput").value ? $("passwordInput") : $("accountInput")).focus(), 60);
+}
+function hideLogin(){ $("login").classList.remove("on"); }
+$("loginForm").addEventListener("submit", async (ev)=>{
+  ev.preventDefault();
+  const btn=$("loginBtn"); btn.disabled=true; btn.textContent="ログイン中…";
+  $("loginMsg").textContent="";
+  try{
+    const r = await fetch(WORKER+"/nas/api",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:"login",account:$("accountInput").value.trim(),
+        password:$("passwordInput").value,otp:$("otpInput").value.trim()})});
+    const data = await r.json().catch(()=>({ok:false,error:"応答が読めませんでした"}));
+    if(data.ok){
+      sid=data.sid; account=data.account; store.sid=sid; store.account=account;
+      $("passwordInput").value=""; $("otpInput").value=""; $("otpWrap").style.display="none";
+      hideLogin(); toast(account+" でログインしました");
+      await initAfterLogin();
+    }else{
+      if(data.code===403||data.code===406){ $("otpWrap").style.display="block"; $("otpInput").focus(); }
+      $("loginMsg").textContent = errText(data);
+    }
+  }catch(e){ $("loginMsg").textContent="接続できませんでした。通信を確認してください。"; }
+  btn.disabled=false; btn.textContent="ログイン";
+});
+$("logoutBtn").addEventListener("click", async ()=>{
+  try{ await api("logout"); }catch(e){}
+  sid=""; store.sid=""; items=[]; shares=[]; selected.clear(); clipboard=null;
+  renderAll(); showLogin("ログアウトしました。");
+});
+
+// ---- 読み込み・移動 ----
+async function initAfterLogin(){
+  $("accountLabel").textContent = account ? "👤 "+account : "";
+  loading(true,"共有フォルダを読み込み中…");
+  try{
+    const r = await api("shares");
+    if(!r.ok){ toast(errText(r)); return; }
+    shares = (r.data.shares||[]).map(normalize);
+    treeChildren.clear(); treeOpen.clear();
+    const saved = store.path;
+    const target = saved && shares.some(s=> saved===s.path || saved.startsWith(s.path+"/")) ? saved : null;
+    historyStack=[]; historyIdx=-1;
+    await navigate(target, true);
+  }catch(e){ if(!e.session) toast("読み込めませんでした"); }
+  finally{ loading(false); }
+}
+function normalize(f){
+  const a=f.additional||{};
+  return {path:f.path, name:f.name, isdir:!!f.isdir,
+    size:a.size!=null?a.size:null, mtime:a.time?(a.time.mtime||a.time.crtime):null};
+}
+async function fetchList(path){
+  const r = await api("list",{path});
+  if(!r.ok) throw new Error(errText(r));
+  return (r.data.files||[]).map(normalize);
+}
+async function navigate(path, replace=false, keepHistory=false){
+  searchResults=null; $("searchClearBtn").style.display="none"; $("searchInput").value="";
+  loading(true,"読み込み中…");
+  try{
+    if(path===null){ currentPath=null; items=shares.slice(); }
+    else{ items=await fetchList(path); currentPath=path; }
+    selected.clear();
+    if(replace){ historyStack=[path]; historyIdx=0; }
+    else if(keepHistory){ /* 戻る/進む: 履歴はそのまま */ }
+    else if(historyStack[historyIdx]!==path){
+      historyStack=historyStack.slice(0,historyIdx+1); historyStack.push(path); historyIdx++;
+    }
+    store.path = path || "";
+    renderAll();
+    $("tree").classList.remove("on");
+  }catch(e){ if(!e.session) toast(e.message||"読み込めませんでした"); }
+  finally{ loading(false); }
+}
+async function reload(){
+  if(searchResults){ await doSearch(); return; }
+  const p=currentPath;
+  loading(true,"読み込み中…");
+  try{
+    if(p===null){
+      const r=await api("shares"); if(r.ok){ shares=(r.data.shares||[]).map(normalize); items=shares.slice(); }
+    }else items=await fetchList(p);
+    selected=new Set([...selected].filter(x=>items.some(i=>i.path===x)));
+    renderAll();
+  }catch(e){ if(!e.session) toast(e.message||"読み込めませんでした"); }
+  finally{ loading(false); }
+}
+function parentOf(path){
+  if(!path) return null;
+  const i=path.lastIndexOf("/");
+  if(i<=0) return null;
+  const p=path.slice(0,i);
+  return shares.some(s=>s.path===p) || p.includes("/") ? p : null;
+}
+$("backBtn").onclick=()=>{ if(historyIdx>0){ historyIdx--; navigate(historyStack[historyIdx],false,true); } };
+$("fwdBtn").onclick=()=>{ if(historyIdx<historyStack.length-1){ historyIdx++; navigate(historyStack[historyIdx],false,true); } };
+$("upBtn").onclick=()=>{ if(currentPath) navigate(parentOf(currentPath)); };
+$("reloadBtn").onclick=reload;
+$("treeBtn").onclick=()=>$("tree").classList.toggle("on");
+
+// ---- 描画 ----
+function sortedItems(){
+  const arr=(searchResults||items).slice();
+  arr.sort((a,b)=>{
+    if(a.isdir!==b.isdir) return a.isdir?-1:1;
+    let v=0;
+    if(sortKey==="name") v=a.name.localeCompare(b.name,"ja",{numeric:true});
+    else if(sortKey==="size") v=(a.size||0)-(b.size||0);
+    else if(sortKey==="mtime") v=(a.mtime||0)-(b.mtime||0);
+    else if(sortKey==="type") v=typeOf(a).localeCompare(typeOf(b),"ja")||a.name.localeCompare(b.name,"ja",{numeric:true});
+    return v*sortDir;
+  });
+  return arr;
+}
+function renderAll(){ renderCrumbs(); renderTree(); renderList(); renderToolbar(); }
+function renderCrumbs(){
+  const c=$("crumbs"); let html="";
+  if(searchResults){
+    html=`<span class="crumb">検索結果</span><span class="mut">「${esc($("searchInput").value)}」 ${searchResults.length}件</span>`;
+  }else if(currentPath===null){
+    html=`<span class="crumb">共有フォルダ</span>`;
+  }else{
+    html=`<button class="crumb" data-crumb="">共有フォルダ</button>`;
+    const parts=currentPath.split("/").filter(Boolean);
+    let acc="";
+    parts.forEach((p,i)=>{ acc+="/"+p;
+      html+=`<span class="csep">›</span><button class="crumb" data-crumb="${esc(acc)}">${esc(p)}</button>`; });
+  }
+  c.innerHTML=html;
+  c.querySelectorAll("[data-crumb]").forEach(b=>{
+    b.onclick=()=>navigate(b.dataset.crumb||null);
+    addDropTarget(b, b.dataset.crumb||null);
+  });
+}
+function renderTree(){
+  const body=$("treeBody");
+  body.innerHTML=shares.map(s=>treeNode(s,0)).join("")||`<div class="mut" style="padding:8px">共有フォルダがありません</div>`;
+  body.querySelectorAll(".trow").forEach(row=>{
+    const path=row.dataset.path;
+    row.onclick=(e)=>{
+      if(e.target.classList.contains("tgl")){ toggleTree(path); return; }
+      navigate(path);
+    };
+    addDropTarget(row,path);
+  });
+}
+function treeNode(it){
+  const open=treeOpen.has(it.path);
+  const kids=open? (treeChildren.get(it.path)||[]) : [];
+  return `<div class="tnode">
+    <div class="trow ${currentPath===it.path?"cur":""}" data-path="${esc(it.path)}" title="${esc(it.path)}">
+      <button class="tgl" type="button">${open?"▾":"▸"}</button>${icon({isdir:true,name:""})}
+      <span class="tname">${esc(it.name)}</span>
+    </div>
+    ${open?`<div class="tkids">${kids.map(k=>treeNode(k)).join("")||'<div class="mut" style="padding:4px 8px;font-size:12px">フォルダなし</div>'}</div>`:""}
+  </div>`;
+}
+async function toggleTree(path){
+  if(treeOpen.has(path)){ treeOpen.delete(path); renderTree(); return; }
+  treeOpen.add(path); renderTree();
+  if(!treeChildren.has(path)){
+    try{
+      const list=await fetchList(path);
+      treeChildren.set(path,list.filter(i=>i.isdir).sort((a,b)=>a.name.localeCompare(b.name,"ja",{numeric:true})));
+    }catch(e){ if(!e.session) toast(e.message); treeChildren.set(path,[]); }
+    renderTree();
+  }
+}
+function renderList(){
+  const arr=sortedItems();
+  const isGrid=viewMode==="grid";
+  $("table").style.display=isGrid?"none":"";
+  $("grid").style.display=isGrid?"grid":"none";
+  $("viewBtn").textContent=isGrid?"☰":"▦";
+  document.querySelectorAll("th[data-sort] .arr").forEach(a=>a.textContent="");
+  const th=document.querySelector(`th[data-sort="${sortKey}"] .arr`);
+  if(th) th.textContent=sortDir>0?"▲":"▼";
+  if(isGrid){
+    $("grid").innerHTML=arr.map(it=>`
+      <div class="card item ${selected.has(it.path)?"sel":""}" data-path="${esc(it.path)}" draggable="true" title="${esc(it.path)}">
+        <input type="checkbox" ${selected.has(it.path)?"checked":""}>
+        ${icon(it)}<div class="t">${esc(it.name)}</div>
+        <div class="s">${it.isdir?"フォルダ":fmtSize(it.size)}</div>
+      </div>`).join("");
+  }else{
+    $("tbody").innerHTML=arr.map(it=>`
+      <tr class="item ${selected.has(it.path)?"sel":""}" data-path="${esc(it.path)}" draggable="true" title="${esc(it.path)}">
+        <td><input type="checkbox" ${selected.has(it.path)?"checked":""}></td>
+        <td><div class="nm">${icon(it)}<div style="min-width:0"><div class="t">${esc(it.name)}</div>
+          ${searchResults?`<div class="pth">${esc(it.path)}</div>`:""}</div></div></td>
+        <td class="num">${it.isdir?"—":fmtSize(it.size)}</td>
+        <td class="num mut">${esc(typeOf(it))}</td>
+        <td class="num mut">${fmtDate(it.mtime)}</td>
+      </tr>`).join("");
+  }
+  const empty=$("empty");
+  if(!arr.length){
+    empty.style.display="block";
+    empty.innerHTML=searchResults?"見つかりませんでした":
+      (currentPath===null?"共有フォルダがありません":"このフォルダは空です<br><span style='font-size:12.5px'>ファイルをドラッグ＆ドロップ、または「アップロード」から入れられます</span>");
+  }else empty.style.display="none";
+  document.querySelectorAll(".item").forEach(el=>bindItem(el));
+  const all=$("checkAll");
+  all.checked=arr.length>0&&arr.every(i=>selected.has(i.path));
+  const selItems=arr.filter(i=>selected.has(i.path));
+  const selSize=selItems.reduce((s,i)=>s+(i.isdir?0:(i.size||0)),0);
+  $("statusMain").textContent=(searchResults?"検索結果 ":currentPath===null?"共有フォルダ ":"")+arr.length+" 件";
+  $("statusSel").textContent=selItems.length? selItems.length+" 件選択中"+(selSize?"（"+fmtSize(selSize)+"）":"") : "";
+}
+function renderToolbar(){
+  const n=selected.size;
+  const one=n===1? (searchResults||items).find(i=>selected.has(i.path)) : null;
+  $("downloadBtn").disabled=!n;
+  $("openBtn").disabled=!(one&&!one.isdir);
+  $("renameBtn").disabled=!one;
+  $("copyBtn").disabled=!n; $("cutBtn").disabled=!n; $("deleteBtn").disabled=!n;
+  $("pasteBtn").disabled=!(clipboard&&currentPath&&!searchResults);
+  $("pasteBtn").textContent=clipboard?`貼り付け（${clipboard.paths.length}件${clipboard.move?"・移動":""}）`:"貼り付け";
+  $("mkdirBtn").disabled=!currentPath||!!searchResults;
+  $("uploadBtn").disabled=!currentPath||!!searchResults;
+  $("backBtn").disabled=historyIdx<=0;
+  $("fwdBtn").disabled=historyIdx>=historyStack.length-1;
+  $("upBtn").disabled=!currentPath;
+}
+document.querySelectorAll("th[data-sort]").forEach(th=>{
+  th.onclick=()=>{ const k=th.dataset.sort;
+    if(sortKey===k) sortDir*=-1; else{ sortKey=k; sortDir=1; } renderList(); };
+});
+$("checkAll").onchange=(e)=>{
+  const arr=sortedItems();
+  if(e.target.checked) arr.forEach(i=>selected.add(i.path)); else selected.clear();
+  renderList(); renderToolbar();
+};
+$("viewBtn").onclick=()=>{ viewMode=viewMode==="grid"?"list":"grid"; store.view=viewMode; renderList(); };
+
+
+// ---- 選択・開く ----
+function itemByPath(p){ return (searchResults||items).find(i=>i.path===p); }
+function bindItem(el){
+  const path=el.dataset.path, it=itemByPath(path);
+  const cb=el.querySelector("input[type=checkbox]");
+  cb.onclick=(e)=>{ e.stopPropagation();
+    cb.checked?selected.add(path):selected.delete(path); renderList(); renderToolbar(); };
+  el.onclick=(e)=>{
+    if(e.target===cb) return;
+    if(e.ctrlKey||e.metaKey){ selected.has(path)?selected.delete(path):selected.add(path); }
+    else if(e.shiftKey && lastClicked){
+      const arr=sortedItems().map(i=>i.path);
+      const a=arr.indexOf(lastClicked), b=arr.indexOf(path);
+      if(a>=0&&b>=0) arr.slice(Math.min(a,b),Math.max(a,b)+1).forEach(p=>selected.add(p));
+    }else{
+      // スマホ等タッチではフォルダは1タップで開く
+      if(it&&it.isdir&&matchMedia("(pointer:coarse)").matches){ navigate(path); return; }
+      selected=new Set([path]);
+    }
+    lastClicked=path; renderList(); renderToolbar();
+  };
+  el.ondblclick=()=>{ if(it&&it.isdir) navigate(path); else if(it) openItem(it); };
+  el.oncontextmenu=(e)=>{ e.preventDefault();
+    if(!selected.has(path)){ selected=new Set([path]); renderList(); renderToolbar(); }
+    showCtx(e.clientX,e.clientY,it); };
+  el.addEventListener("dragstart",(e)=>{
+    const paths=selected.has(path)?[...selected]:[path];
+    e.dataTransfer.setData("application/x-nas-paths",JSON.stringify(paths));
+    e.dataTransfer.effectAllowed="copyMove";
+  });
+  if(it&&it.isdir) addDropTarget(el,path);
+}
+let lastClicked=null;
+function addDropTarget(el,destPath){
+  if(!destPath) return;
+  el.addEventListener("dragover",(e)=>{
+    if(e.dataTransfer.types.includes("application/x-nas-paths")){
+      e.preventDefault(); e.stopPropagation(); el.classList.add("drop");
+    }});
+  el.addEventListener("dragleave",()=>el.classList.remove("drop"));
+  el.addEventListener("drop",async(e)=>{
+    el.classList.remove("drop");
+    const raw=e.dataTransfer.getData("application/x-nas-paths");
+    if(!raw) return;
+    e.preventDefault(); e.stopPropagation();
+    const paths=JSON.parse(raw).filter(p=>p!==destPath&&parentOf(p)!==destPath);
+    if(paths.length) await copyMove(paths,destPath,!e.ctrlKey);
+  });
+}
+const PREVIEWABLE=["pdf","jpg","jpeg","png","gif","webp","txt","mp4","mov","mp3","wav"];
+function submitDownload(paths,mode){
+  const form=document.createElement("form");
+  form.method="POST"; form.action=WORKER+"/nas/download"; form.target="_blank"; form.style.display="none";
+  const add=(k,v)=>{ const i=document.createElement("input"); i.name=k; i.value=v; form.appendChild(i); };
+  add("sid",sid); add("paths",JSON.stringify(paths)); add("mode",mode);
+  document.body.appendChild(form); form.submit(); form.remove();
+}
+function openItem(it){
+  if(PREVIEWABLE.includes(extOf(it.name))) submitDownload([it.path],"open");
+  else submitDownload([it.path],"download");
+}
+$("openBtn").onclick=()=>{ const it=[...selected].map(itemByPath)[0]; if(it) openItem(it); };
+$("downloadBtn").onclick=()=>{ if(selected.size) submitDownload([...selected],"download"); };
+
+// ---- モーダル ----
+function modal(title, bodyHtml, buttons){
+  return new Promise((resolve)=>{
+    $("modalTitle").textContent=title;
+    $("modalBody").innerHTML=bodyHtml;
+    const row=$("modalBtns"); row.innerHTML="";
+    buttons.forEach(b=>{
+      const btn=document.createElement("button");
+      btn.type="button"; btn.className="tbtn"+(b.primary?" primary":"")+(b.danger?" danger":"");
+      btn.textContent=b.label;
+      btn.onclick=()=>{ $("modal").classList.remove("on"); resolve(b.value); };
+      row.appendChild(btn);
+    });
+    $("modal").classList.add("on");
+    const inp=$("modalBody input[type=text]");
+    if(inp){ inp.focus(); inp.select();
+      inp.onkeydown=(e)=>{ if(e.key==="Enter"){ const p=buttons.find(b=>b.primary)||buttons[buttons.length-1];
+        $("modal").classList.remove("on"); resolve(p.value); } }; }
+  });
+}
+async function promptName(title, initial){
+  const v=await modal(title,`<input type="text" id="modalInput" value="${esc(initial||"")}">`,
+    [{label:"キャンセル",value:null},{label:"OK",value:"ok",primary:true}]);
+  if(v!=="ok") return null;
+  return $("modalInput").value.trim();
+}
+$("mkdirBtn").onclick=async()=>{
+  if(!currentPath) return;
+  const name=await promptName("新規フォルダ","新しいフォルダー");
+  if(!name) return;
+  const r=await api("mkdir",{parent:currentPath,name}).catch(e=>null);
+  if(r&&r.ok){ toast("フォルダを作りました"); treeChildren.delete(currentPath); await reload(); }
+  else if(r) toast(errText(r));
+};
+$("renameBtn").onclick=async()=>{
+  const it=[...selected].map(itemByPath)[0]; if(!it) return;
+  const name=await promptName("名前の変更",it.name);
+  if(!name||name===it.name) return;
+  const r=await api("rename",{path:it.path,name}).catch(e=>null);
+  if(r&&r.ok){ toast("名前を変更しました"); treeChildren.clear(); await reload(); }
+  else if(r) toast(errText(r));
+};
+$("deleteBtn").onclick=async()=>{
+  const its=[...selected].map(itemByPath).filter(Boolean);
+  if(!its.length) return;
+  const v=await modal("削除の確認",
+    `<p style="margin:0 0 10px">次の ${its.length} 件を削除します。NASの設定によっては、元に戻せない場合があります。</p>
+     <div class="mlist">${its.map(i=>esc(i.name)).join("<br>")}</div>`,
+    [{label:"キャンセル",value:null},{label:"削除する",value:"del",danger:true,primary:true}]);
+  if(v!=="del") return;
+  loading(true,"削除中…");
+  try{
+    const r=await api("delete",{paths:its.map(i=>i.path)});
+    if(r.ok){ toast(its.length+" 件を削除しました"); selected.clear(); treeChildren.clear(); await reload(); }
+    else toast(errText(r));
+  }catch(e){ if(!e.session) toast("削除できませんでした"); }
+  finally{ loading(false); }
+};
+$("copyBtn").onclick=()=>{ clipboard={paths:[...selected],move:false}; renderToolbar(); toast(selected.size+" 件をコピーしました。貼り付け先で「貼り付け」を押してください"); };
+$("cutBtn").onclick=()=>{ clipboard={paths:[...selected],move:true}; renderToolbar(); toast(selected.size+" 件を切り取りました。貼り付け先で「貼り付け」を押してください"); };
+$("pasteBtn").onclick=async()=>{
+  if(!clipboard||!currentPath) return;
+  const paths=clipboard.paths.filter(p=>parentOf(p)!==currentPath);
+  if(!paths.length){ toast("同じフォルダには貼り付けられません"); return; }
+  if(await copyMove(paths,currentPath,clipboard.move)) clipboard=null;
+  renderToolbar();
+};
+async function copyMove(paths,dest,move){
+  // 同名チェック
+  let overwrite=false;
+  try{
+    const destItems=dest===currentPath?items:await fetchList(dest);
+    const names=new Set(destItems.map(i=>i.name));
+    const clash=paths.map(p=>p.split("/").pop()).filter(n=>names.has(n));
+    if(clash.length){
+      const v=await modal("同じ名前があります",
+        `<div class="mlist">${clash.map(esc).join("<br>")}</div><p style="margin:10px 0 0">上書きしますか？</p>`,
+        [{label:"キャンセル",value:null},{label:"上書きする",value:"ow",primary:true}]);
+      if(v!=="ow") return false;
+      overwrite=true;
+    }
+  }catch(e){ if(e.session) return false; }
+  loading(true,move?"移動中…":"コピー中…");
+  try{
+    let r=await api("copyMove",{paths,dest,move,overwrite});
+    if(r.ok&&r.data&&r.data.finished===false&&r.data.taskid){
+      for(let i=0;i<120;i++){
+        await new Promise(res=>setTimeout(res,2000));
+        r=await api("copyMoveStatus",{taskid:r.data.taskid});
+        if(!r.ok||(r.data&&r.data.finished)) break;
+      }
+    }
+    if(r.ok){ toast(move?"移動しました":"コピーしました"); treeChildren.clear(); await reload(); return true; }
+    toast(errText(r)); return false;
+  }catch(e){ if(!e.session) toast("失敗しました"); return false; }
+  finally{ loading(false); }
+}
+
+// ---- アップロード ----
+$("uploadBtn").onclick=()=>{ if(currentPath) $("fileInput").click(); };
+$("fileInput").onchange=async(e)=>{
+  const files=[...e.target.files].map(f=>({file:f,rel:f.name}));
+  e.target.value="";
+  if(files.length&&currentPath) await uploadFiles(files,currentPath);
+};
+let dragDepth=0;
+addEventListener("dragenter",(e)=>{
+  if(!currentPath||searchResults) return;
+  if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files")){
+    dragDepth++; $("dropWhere").textContent="「"+currentPath.split("/").pop()+"」";
+    $("dropOverlay").classList.add("on");
+  }});
+addEventListener("dragleave",()=>{ if(--dragDepth<=0){ dragDepth=0; $("dropOverlay").classList.remove("on"); } });
+addEventListener("dragover",(e)=>{ if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files")) e.preventDefault(); });
+addEventListener("drop",async(e)=>{
+  dragDepth=0; $("dropOverlay").classList.remove("on");
+  if(!currentPath||searchResults) return;
+  if(!e.dataTransfer||![...e.dataTransfer.types].includes("Files")) return;
+  e.preventDefault();
+  const files=await collectDropped(e.dataTransfer);
+  if(files.length) await uploadFiles(files,currentPath);
+});
+async function collectDropped(dt){
+  const out=[];
+  const entries=[...dt.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+  if(!entries.length) return [...dt.files].map(f=>({file:f,rel:f.name}));
+  async function walk(entry,prefix){
+    if(entry.isFile){
+      const file=await new Promise((res,rej)=>entry.file(res,rej));
+      out.push({file,rel:prefix+entry.name});
+    }else if(entry.isDirectory){
+      const reader=entry.createReader();
+      let batch;
+      do{
+        batch=await new Promise((res,rej)=>reader.readEntries(res,rej));
+        for(const child of batch) await walk(child,prefix+entry.name+"/");
+      }while(batch.length);
+      if(!out.some(o=>o.rel.startsWith(prefix+entry.name+"/")))
+        out.push({file:null,rel:prefix+entry.name+"/"}); // 空フォルダ
+    }
+  }
+  for(const en of entries) await walk(en,"");
+  return out;
+}
+async function uploadFiles(list,destDir){
+  // 同名確認（直下のファイルのみ）
+  const existing=new Set(items.map(i=>i.name));
+  const clash=list.filter(x=>x.file&&!x.rel.includes("/")&&existing.has(x.rel)).map(x=>x.rel);
+  let overwrite=false;
+  if(clash.length){
+    const v=await modal("同じ名前のファイルがあります",
+      `<div class="mlist">${clash.map(esc).join("<br>")}</div><p style="margin:10px 0 0">どうしますか？</p>`,
+      [{label:"キャンセル",value:null},{label:"上書きしない（スキップ）",value:"skip"},
+       {label:"上書きする",value:"ow",primary:true}]);
+    if(!v) return;
+    overwrite=v==="ow";
+    if(!overwrite) list=list.filter(x=>!(x.file&&!x.rel.includes("/")&&existing.has(x.rel)));
+    if(!list.length){ toast("アップロードするものがありません"); return; }
+  }
+  $("uploads").classList.add("on");
+  const listEl=$("uploadList"); listEl.innerHTML="";
+  let done=0, failed=0;
+  for(const entry of list){
+    const row=document.createElement("div"); row.className="up";
+    row.innerHTML=`<div class="n">${esc(entry.rel)}</div><div class="bar"><i></i></div><div class="st">待機中…</div>`;
+    listEl.appendChild(row);
+    const bar=row.querySelector(".bar i"), st=row.querySelector(".st");
+    try{
+      if(!entry.file){ // 空フォルダ
+        const parts=entry.rel.replace(/\/$/,"").split("/");
+        const r=await api("mkdir",{parent:destDir+(parts.length>1?"/"+parts.slice(0,-1).join("/"):""),
+          name:parts[parts.length-1]});
+        if(!r.ok&&r.code!==408) throw new Error(errText(r));
+        bar.style.width="100%"; st.textContent="フォルダを作成しました"; done++;
+        continue;
+      }
+      const relDir=entry.rel.includes("/")?"/"+entry.rel.split("/").slice(0,-1).join("/"):"";
+      await uploadOne(entry.file,destDir+relDir,overwrite,(pct)=>{
+        bar.style.width=pct+"%"; st.textContent=pct+"%（"+fmtSize(entry.file.size)+"）";
+      });
+      bar.style.width="100%"; st.textContent="完了（"+fmtSize(entry.file.size)+"）"; done++;
+    }catch(e){
+      failed++; row.classList.add("err"); st.textContent="失敗: "+(e.message||e);
+      if(e.session) break;
+    }
+  }
+  toast("アップロード完了 "+done+" 件"+(failed?"／失敗 "+failed+" 件":""));
+  treeChildren.delete(destDir);
+  await reload();
+}
+function uploadOne(file,dir,overwrite,onProgress){
+  return new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    const q="?path="+encodeURIComponent(dir)+"&name="+encodeURIComponent(file.name)+
+            "&overwrite="+(overwrite?"true":"false");
+    xhr.open("POST",WORKER+"/nas/upload"+q);
+    xhr.setRequestHeader("X-NAS-SID",sid);
+    xhr.upload.onprogress=(e)=>{ if(e.lengthComputable) onProgress(Math.round(e.loaded/e.total*100)); };
+    xhr.onload=()=>{
+      let data={}; try{ data=JSON.parse(xhr.responseText); }catch(e){}
+      if(data.ok) resolve();
+      else if([106,107,119].includes(data.code)){
+        showLogin("自動でログアウトされました。もう一度ログインしてください。");
+        const e=new Error("セッションが切れました"); e.session=true; reject(e);
+      }
+      else reject(new Error(errText(data)));
+    };
+    xhr.onerror=()=>reject(new Error("通信エラー"));
+    xhr.send(file);
+  });
+}
+$("uploadsClose").onclick=()=>$("uploads").classList.remove("on");
+
+// ---- 検索 ----
+$("searchBtn").onclick=doSearch;
+$("searchInput").addEventListener("keydown",(e)=>{ if(e.key==="Enter") doSearch(); });
+$("searchClearBtn").onclick=()=>navigate(currentPath);
+async function doSearch(){
+  const pattern=$("searchInput").value.trim();
+  if(!pattern){ toast("検索する名前を入力してください"); return; }
+  const roots=currentPath?[currentPath]:shares.map(s=>s.path);
+  loading(true,"検索中…（フォルダが多いと時間がかかります）");
+  try{
+    const found=[];
+    for(const root of roots){
+      const r=await api("search",{path:root,pattern:"*"+pattern+"*"});
+      if(r.ok) found.push(...(r.data.files||[]).map(normalize));
+      else if(r.code) { toast(errText(r)); break; }
+    }
+    searchResults=found; selected.clear();
+    $("searchClearBtn").style.display="";
+    renderAll();
+  }catch(e){ if(!e.session) toast("検索できませんでした"); }
+  finally{ loading(false); }
+}
+
+// ---- 右クリックメニュー・キー操作 ----
+function showCtx(x,y,it){
+  const ctx=$("ctx");
+  const btns=[];
+  if(it&&it.isdir) btns.push(["開く",()=>navigate(it.path)]);
+  if(it&&!it.isdir) btns.push(["開く／プレビュー",()=>openItem(it)]);
+  btns.push(["ダウンロード",()=>$("downloadBtn").click()]);
+  btns.push(["名前変更",()=>$("renameBtn").click()]);
+  btns.push(["コピー",()=>$("copyBtn").click()]);
+  btns.push(["切り取り",()=>$("cutBtn").click()]);
+  if(clipboard&&currentPath) btns.push(["貼り付け",()=>$("pasteBtn").click()]);
+  btns.push(["削除",()=>$("deleteBtn").click(),"danger"]);
+  ctx.innerHTML="";
+  btns.forEach(([label,fn,cls])=>{
+    const b=document.createElement("button"); b.type="button"; b.textContent=label;
+    if(cls) b.className=cls;
+    b.onclick=()=>{ ctx.style.display="none"; fn(); };
+    ctx.appendChild(b);
+  });
+  ctx.style.display="block";
+  ctx.style.left=Math.min(x,innerWidth-200)+"px";
+  ctx.style.top=Math.min(y,innerHeight-ctx.offsetHeight-10)+"px";
+}
+addEventListener("click",(e)=>{ if(!$("ctx").contains(e.target)) $("ctx").style.display="none"; });
+addEventListener("keydown",(e)=>{
+  const tag=(e.target.tagName||"").toLowerCase();
+  if(tag==="input"||tag==="textarea") return;
+  if($("login").classList.contains("on")||$("modal").classList.contains("on")) return;
+  if(e.key==="Delete"&&selected.size) $("deleteBtn").click();
+  else if(e.key==="F2"&&selected.size===1) $("renameBtn").click();
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="a"){ e.preventDefault(); $("checkAll").checked=true; $("checkAll").onchange({target:$("checkAll")}); }
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="c"&&selected.size) $("copyBtn").click();
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="x"&&selected.size) $("cutBtn").click();
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="v"&&clipboard) $("pasteBtn").click();
+  else if(e.key==="Enter"&&selected.size===1){
+    const it=[...selected].map(itemByPath)[0];
+    if(it) it.isdir?navigate(it.path):openItem(it);
+  }
+});
+
+// ---- 起動 ----
+(async function boot(){
+  renderAll();
+  if(sid){
+    try{ await initAfterLogin(); return; }
+    catch(e){ /* showLogin済み */ }
+  }
+  if(!$("login").classList.contains("on")) showLogin();
+})();
+
+</script>
+</body>
+</html>
