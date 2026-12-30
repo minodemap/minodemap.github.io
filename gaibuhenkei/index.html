@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jw_cad 外部変形 ㈱みので建設</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;background:#f4f6fa;color:#1a2433}
+header{background:#16294d;color:#fff;padding:22px 20px}header h1{margin:0;font-size:22px}header p{margin:6px 0 0;font-size:14px;opacity:.85}
+main{max-width:720px;margin:0 auto;padding:20px 16px 40px}
+.tool{background:#fff;border:1px solid #d8e0ee;border-left:6px solid #16294d;border-radius:10px;padding:16px;margin:12px 0}
+.tool h2{margin:0 0 6px;font-size:17px;color:#16294d}.tool p{margin:0 0 10px;font-size:13px;line-height:1.6;color:#44536b}
+button{background:#16294d;color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:15px;cursor:pointer}
+a.back{color:#16294d;font-size:14px}</style></head><body>
+<header><h1>Jw_cad 外部変形</h1><p>㈱みので建設 — ダウンロードして Jw_cad の外部変形フォルダへ置いてください</p></header>
+<main><p><a class="back" href="../tools/">← 現場ツール集へ戻る</a></p>
+<div class="tool"><h2>地盤.bat</h2><p>地盤（範囲選択・地盤/砂利・12/25版）</p>
+<button onclick="dl('files/地盤.bat.b64','地盤.bat')">ダウンロード（24KB）</button></div>
+<div class="tool"><h2>塗りつぶし.bat</h2><p>塗りつぶし（線で囲われた空白部をクリック→カラーピッカーで色指定・12/26版2）</p>
+<button onclick="dl('files/塗りつぶし.bat.b64','塗りつぶし.bat')">ダウンロード（11KB）</button></div>
+<div class="tool"><h2>寸法測定.bat</h2><p>寸法測定（線連続指示・基準1～2本・寸法文字作図・12/25版）</p>
+<button onclick="dl('files/寸法測定.bat.b64','寸法測定.bat')">ダウンロード（8KB）</button></div>
+<div class="tool"><h2>指定線をCBにする.bat</h2><p>指定線をCBにする（折れ線・各線ごとに側指定・突き付け接続・12/25版5）</p>
+<button onclick="dl('files/指定線をCBにする.bat.b64','指定線をCBにする.bat')">ダウンロード（31KB）</button></div>
+<div class="tool"><h2>擁壁.bat</h2><p>擁壁（範囲選択・石張り/玉石/間知/コンクリート/レンガ/タイル・12/25版5）</p>
+<button onclick="dl('files/擁壁.bat.b64','擁壁.bat')">ダウンロード（24KB）</button></div>
+<div class="tool"><h2>断面図作成.bat</h2><p>断面図作成（線指定→隣地→境界→建物ライン→建物中央→建物ライン→境界→隣地→記入ライン→質問は西/南から・12/26版38）</p>
+<button onclick="dl('files/断面図作成.bat.b64','断面図作成.bat')">ダウンロード（32KB）</button></div>
+<div class="tool"><h2>法面マーク作図.bat</h2><p>法面マーク作図（線指示・連続作図・点指示終了で開始・鉛直部%指定・12/25版7）</p>
+<button onclick="dl('files/法面マーク作図.bat.b64','法面マーク作図.bat')">ダウンロード（6KB）</button></div>
+<div class="tool"><h2>法面作成.bat</h2><p>法面作成（線を選択→法の始点→法の終点→線をクリック・12/26版）</p>
+<button onclick="dl('files/法面作成.bat.b64','法面作成.bat')">ダウンロード（3KB）</button></div>
+<div class="tool"><h2>測点レベル.bat</h2><p>測点レベル表（位置指示・空欄/1開始選択・レベル連続入力・00で終了・12/25版13）</p>
+<button onclick="dl('files/測点レベル.bat.b64','測点レベル.bat')">ダウンロード（11KB）</button></div>
+<div class="tool"><h2>矢印作図.bat</h2><p>矢印作図（クリック1→クリック2・鉛直部%指定・12/25版）</p>
+<button onclick="dl('files/矢印作図.bat.b64','矢印作図.bat')">ダウンロード（2KB）</button></div>
+<div class="tool"><h2>石張りハッチング.bat</h2><p>石張りハッチング（範囲選択・石張り/玉石積み/間知石積み・12/25版2）</p>
+<button onclick="dl('files/石張りハッチング.bat.b64','石張りハッチング.bat')">ダウンロード（16KB）</button></div>
+
+</main>
+<script>
+function dl(path,name){
+  fetch(path).then(function(r){return r.text();}).then(function(t){
+    var bin=atob(t.replace(/\s/g,''));
+    var arr=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([arr],{type:'application/octet-stream'}));
+    a.download=name;document.body.appendChild(a);a.click();a.remove();
+  });
+}
+</script></body></html>

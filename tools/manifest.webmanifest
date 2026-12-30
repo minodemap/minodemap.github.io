@@ -1,0 +1,17 @@
+{
+ "name": "現場ツール集 ㈱みので建設",
+ "short_name": "現場ツール集",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#f4f6fa",
+ "theme_color": "#16294d",
+ "icons": [
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ]
+}
