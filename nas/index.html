@@ -801,7 +801,7 @@ async function doSearch(){
   try{
     const found=[];
     for(const root of roots){
-      const r=await api("search",{path:root,pattern:"*"+pattern+"*"});
+      const core=pattern.replace(/^\*+|\*+$/g,""); const r=await api("search",{path:root,pattern:"*"+core+"*"});
       if(r.ok) found.push(...(r.data.files||[]).map(normalize));
       else if(r.code) { toast(errText(r)); break; }
     }
