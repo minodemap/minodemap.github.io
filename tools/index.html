@@ -37,7 +37,7 @@
 <main>
   <a class="tool" href="../">
     <h2>地盤調査データベース</h2>
-    <p>過去の調査現場を地図で探して、近隣データを確認できます。初回のみ接続URLとパスフレーズの入力が必要です。</p>
+    <p>過去の調査現場を地図で探して、近隣データを確認できます。初回のみ合言葉の入力が必要です。</p>
   </a>
   <a class="tool" href="../dimension/">
     <h2>概算寸法測定</h2>
@@ -87,13 +87,15 @@
   var a=auth();
   if(a&&a.passphrase&&a.expires>Date.now()){gate.remove();return;}
   var st=settings();
-  if(!st.url)document.getElementById('gateUrl').style.display='block';
+  var DEFAULT_URL='https://minodemap-db.minodemap.workers.dev/';
+  /* 旧Apps Script接続の保存済み端末もCloudflareへ揃える */
+  if(!st.url||/script\.google\.com/.test(st.url)){st.url=DEFAULT_URL;try{localStorage.setItem(LS_SET,JSON.stringify(st));}catch(e){}}
   function open(){
     var pass=document.getElementById('gatePass').value;
-    var url=st.url||document.getElementById('gateUrl').value.trim();
+    var url=st.url||DEFAULT_URL;
     var msg=document.getElementById('gateMsg');
     if(!pass){msg.textContent='合言葉を入力してください';return;}
-    if(!url){msg.textContent='接続URLを入力してください';return;}
+
     msg.style.color='#44536b';msg.textContent='確認中…';
     fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
       body:JSON.stringify({action:'auth',passphrase:pass}),redirect:'follow',cache:'no-store'})
@@ -101,7 +103,7 @@
     .then(function(t){
       var d;try{d=JSON.parse(t)}catch(e){d=null}
       if(d&&(d.ok||d.success||d.authenticated)){
-        if(!st.url){st.url=url;localStorage.setItem(LS_SET,JSON.stringify(st));}
+        st.url=url;localStorage.setItem(LS_SET,JSON.stringify(st));
         localStorage.setItem(LS_AUTH,JSON.stringify({passphrase:pass,expires:Date.now()+30*864e5}));
         gate.remove();
       }else{msg.style.color='#b3261e';msg.textContent='合言葉が違います';}
