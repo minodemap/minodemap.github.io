@@ -26,8 +26,10 @@ button.btn:active{opacity:.85}
 #tiles img{position:absolute;width:256px;height:256px;user-select:none;-webkit-user-drag:none}
 #tiles img.overlay{opacity:.78;pointer-events:none}
 #pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);font-size:34px;pointer-events:none;display:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));z-index:5}
-.layer-ctl{position:absolute;left:8px;top:8px;z-index:6;display:flex;background:#fff;border:1px solid #b9c6dc;border-radius:8px;overflow:hidden}
-.layer-ctl button{border:0;background:#fff;color:#16294d;font-size:13px;padding:9px 12px;cursor:pointer}
+.layer-ctl{position:absolute;left:8px;top:8px;z-index:6;display:flex;flex-direction:column;gap:6px;max-width:calc(100% - 64px)}
+.layer-row{display:flex;background:#fff;border:1px solid #b9c6dc;border-radius:8px;overflow-x:auto;scrollbar-width:none}
+.layer-row::-webkit-scrollbar{display:none}
+.layer-ctl button{border:0;background:#fff;color:#16294d;font-size:12px;padding:8px 10px;cursor:pointer;white-space:nowrap}
 .layer-ctl button.on{background:#16294d;color:#fff}
 .map-ctl{position:absolute;right:8px;top:8px;z-index:6;display:flex;flex-direction:column;gap:6px}
 .map-ctl button{width:40px;height:40px;font-size:20px;border:1px solid #b9c6dc;border-radius:8px;background:#fff;color:#16294d;cursor:pointer}
@@ -61,15 +63,28 @@ footer{text-align:center;font-size:11px;color:#7a879c;line-height:1.7;padding:4p
       <button id="searchBtn" class="btn" type="button">検索</button>
       <button id="gpsBtn" class="btn sub" type="button">現在地</button>
     </div>
-    <div class="hint">住所・マップコード（空白・全角可）を入力するか、地図をタップしてください。左上の切替で地形分類・土地条件を地図に重ね表示できます（ズーム10以上）。</div>
+    <div class="hint">住所・マップコード（空白・全角可）を入力するか、地図をタップしてください。左上の切替でベース地図（標準・淡色・航空写真・陰影起伏・傾斜量）と重ね表示（地形分類・土地条件・活断層・過去の空中写真）を選べます。</div>
   </div>
   <div id="map">
     <div id="tiles"></div>
     <div id="pin">📍</div>
-    <div class="layer-ctl" role="group" aria-label="地図レイヤー">
-      <button type="button" data-layer="none" class="on">通常地図</button>
-      <button type="button" data-layer="lcmfc2" title="国土地理院 治水地形分類図を重ね表示">地形分類</button>
-      <button type="button" data-layer="lcm25k_2012" title="国土地理院 数値地図25000（土地条件）を重ね表示">土地条件</button>
+    <div class="layer-ctl" aria-label="地図切替">
+      <div class="layer-row" role="group" aria-label="ベース地図">
+        <button type="button" data-base="std" title="国土地理院 標準地図">標準</button>
+        <button type="button" data-base="pale" title="国土地理院 淡色地図">淡色</button>
+        <button type="button" data-base="seamlessphoto" title="国土地理院 全国最新写真">航空写真</button>
+        <button type="button" data-base="hillshademap" title="国土地理院 陰影起伏図">陰影起伏</button>
+        <button type="button" data-base="slopemap" title="国土地理院 傾斜量図（急な斜面ほど黒い）">傾斜量</button>
+      </div>
+      <div class="layer-row" role="group" aria-label="重ね表示">
+        <button type="button" data-layer="none" title="重ね表示なし">重ねなし</button>
+        <button type="button" data-layer="lcmfc2" title="国土地理院 治水地形分類図">地形分類</button>
+        <button type="button" data-layer="lcm25k_2012" title="国土地理院 数値地図25000（土地条件）">土地条件</button>
+        <button type="button" data-layer="afm" title="国土地理院 活断層図（都市圏活断層図）">活断層</button>
+        <button type="button" data-layer="ort_old10" title="国土地理院 空中写真 1961年〜1969年">写真1961〜69</button>
+        <button type="button" data-layer="ort_USA10" title="国土地理院 空中写真 1945年〜1950年">写真1945〜50</button>
+        <button type="button" data-layer="ort_riku10" title="国土地理院 空中写真 1936年〜1942年頃（東京・大阪周辺）">写真1936〜42頃</button>
+      </div>
     </div>
     <div class="map-ctl"><button id="zin" type="button" aria-label="拡大">＋</button><button id="zout" type="button" aria-label="縮小">－</button></div>
     <div class="attrib" id="mapAttrib">地図：国土地理院（淡色地図）</div>
@@ -78,12 +93,14 @@ footer{text-align:center;font-size:11px;color:#7a879c;line-height:1.7;padding:4p
     <div class="kv"><b>住所</b><span class="val" id="outAddr">地点を選んでください</span></div>
     <div class="kv"><b>マップコード</b><span class="val"><span id="outMc">—</span><button id="copyMc" class="copy" type="button" style="display:none">コピー</button></span></div>
     <div class="kv"><b>緯度・経度</b><span class="val" id="outLl">—</span></div>
+    <div class="kv"><b>標高</b><span class="val" id="outElev">—</span></div>
+    <div class="kv"><b>傾斜</b><span class="val" id="outSlope">—</span></div>
     <div id="terrainOut">
       <div class="trow"><span class="tlabel">地形分類</span><span>—</span></div>
       <div class="trow"><span class="tlabel">土地条件</span><span>—</span></div>
     </div>
   </div>
-  <footer>地形データ：国土地理院（治水地形分類図／数値地図25000（土地条件）／地形分類データ）<br>住所検索：OpenStreetMap。判定は地点の概略であり、現地確認の代わりにはなりません。</footer>
+  <footer>地図・地形データ：国土地理院（標準・淡色地図／全国最新写真／陰影起伏図／傾斜量図／治水地形分類図／数値地図25000（土地条件）／活断層図／空中写真／標高タイル）<br>住所検索：OpenStreetMap。判定は地点の概略であり、現地確認の代わりにはなりません。</footer>
 </main>
 <div id="toast"></div>
 <script>
@@ -148,18 +165,41 @@ function decodeMC(s){
 
 /* ---------- 地図（国土地理院・淡色地図タイル） ---------- */
 const mapEl=$('map'),tilesEl=$('tiles');
-let mapC={lat:34.826942,lon:135.470551},zoom=14,point=null,mapLayer='none';
-try{mapLayer=localStorage.getItem('terrainMapLayer')||'none'}catch(e){}
-if(!['none','lcmfc2','lcm25k_2012'].includes(mapLayer))mapLayer='none';
-const LAYER_LABEL={none:'地図：国土地理院（淡色地図）',lcmfc2:'地図：国土地理院（淡色地図＋治水地形分類図）',lcm25k_2012:'地図：国土地理院（淡色地図＋数値地図25000（土地条件））'};
+let mapC={lat:34.826942,lon:135.470551},zoom=14,point=null,mapLayer='none',baseLayer='pale';
+try{mapLayer=localStorage.getItem('terrainMapLayer')||'none';baseLayer=localStorage.getItem('terrainBaseLayer')||'pale'}catch(e){}
+const BASE_DEF={
+ std:{ext:'png',maxZ:18,label:'標準地図'},
+ pale:{ext:'png',maxZ:18,label:'淡色地図'},
+ seamlessphoto:{ext:'jpg',maxZ:18,label:'全国最新写真（航空写真）'},
+ hillshademap:{ext:'png',maxZ:16,label:'陰影起伏図'},
+ slopemap:{ext:'png',maxZ:15,label:'傾斜量図'}
+};
+const OVER_DEF={
+ none:{label:''},
+ lcmfc2:{ext:'png',maxZ:16,op:.78,label:'治水地形分類図'},
+ lcm25k_2012:{ext:'png',maxZ:16,op:.78,label:'数値地図25000（土地条件）'},
+ afm:{ext:'png',maxZ:16,op:.85,label:'活断層図'},
+ ort_old10:{ext:'png',maxZ:17,op:1,label:'空中写真1961年〜1969年'},
+ ort_USA10:{ext:'png',maxZ:17,op:1,label:'空中写真1945年〜1950年'},
+ ort_riku10:{ext:'png',maxZ:17,op:1,label:'空中写真1936年〜1942年頃'}
+};
+if(!OVER_DEF[mapLayer])mapLayer='none';
+if(!BASE_DEF[baseLayer])baseLayer='pale';
 function syncLayerCtl(){
- document.querySelectorAll('.layer-ctl button').forEach(b=>b.classList.toggle('on',b.dataset.layer===mapLayer));
- $('mapAttrib').textContent=LAYER_LABEL[mapLayer]+(mapLayer!=='none'&&zoom<10?'（地形はズーム10以上で表示）':'');
+ document.querySelectorAll('.layer-ctl button[data-layer]').forEach(b=>b.classList.toggle('on',b.dataset.layer===mapLayer));
+ document.querySelectorAll('.layer-ctl button[data-base]').forEach(b=>b.classList.toggle('on',b.dataset.base===baseLayer));
+ let t='地図：国土地理院（'+BASE_DEF[baseLayer].label+(mapLayer!=='none'?'＋'+OVER_DEF[mapLayer].label:'')+'）';
+ if(mapLayer!=='none'&&zoom<10)t+='（重ね表示はズーム10以上）';
+ $('mapAttrib').textContent=t;
 }
 document.querySelectorAll('.layer-ctl,.map-ctl').forEach(c=>{['pointerdown','pointerup','touchstart','touchend','mousedown','click'].forEach(t=>c.addEventListener(t,e=>e.stopPropagation()))});
-document.querySelectorAll('.layer-ctl button').forEach(b=>{b.onclick=()=>{
+document.querySelectorAll('.layer-ctl button[data-layer]').forEach(b=>{b.onclick=()=>{
  mapLayer=b.dataset.layer;try{localStorage.setItem('terrainMapLayer',mapLayer)}catch(e){}
  if(mapLayer!=='none'&&zoom<10)zoom=10;
+ drawMap();
+}});
+document.querySelectorAll('.layer-ctl button[data-base]').forEach(b=>{b.onclick=()=>{
+ baseLayer=b.dataset.base;try{localStorage.setItem('terrainBaseLayer',baseLayer)}catch(e){}
  drawMap();
 }});
 function project(lat,lon){
@@ -176,26 +216,22 @@ function unproject(x,y){
  const lat=180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)));
  return{lat:lat,lon:lon};
 }
-function drawMap(){
- const w=mapEl.clientWidth,h=mapEl.clientHeight;if(!w||!h)return;
- const c=project(mapC.lat,mapC.lon),ox=c.x-w/2,oy=c.y-h/2;
- const tx0=Math.floor(ox/256),tx1=Math.floor((ox+w)/256),ty0=Math.floor(oy/256),ty1=Math.floor((oy+h)/256);
- const maxT=Math.pow(2,zoom);let html='';
+function tileLayerHtml(id,def,ox,oy,w,h,cls){
+ const oz=Math.min(zoom,def.maxZ),f=Math.pow(2,zoom-oz),ts=256*f,oox=ox/f,ooy=oy/f;
+ const tx0=Math.floor(oox/256),tx1=Math.floor((oox+w/f)/256),ty0=Math.floor(ooy/256),ty1=Math.floor((ooy+h/f)/256);
+ const maxT=Math.pow(2,oz);let html='';
  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){
   if(ty<0||ty>=maxT)continue;
   const wx=((tx%maxT)+maxT)%maxT;
-  html+='<img alt="" draggable="false" src="https://cyberjapandata.gsi.go.jp/xyz/pale/'+zoom+'/'+wx+'/'+ty+'.png" style="left:'+(tx*256-ox)+'px;top:'+(ty*256-oy)+'px">';
+  html+='<img'+(cls?' class="'+cls+'"':'')+' alt="" draggable="false" onerror="this.style.display=\'none\'" src="https://cyberjapandata.gsi.go.jp/xyz/'+id+'/'+oz+'/'+wx+'/'+ty+'.'+def.ext+'" style="left:'+((tx*256-oox)*f)+'px;top:'+((ty*256-ooy)*f)+'px;width:'+ts+'px;height:'+ts+'px'+(def.op!=null?';opacity:'+def.op:'')+'">';
  }
- if(mapLayer!=='none'&&zoom>=10){
-  const oz=Math.min(zoom,16),f=Math.pow(2,zoom-oz),ts=256*f,oox=ox/f,ooy=oy/f;
-  const otx0=Math.floor(oox/256),otx1=Math.floor((oox+w/f)/256),oty0=Math.floor(ooy/256),oty1=Math.floor((ooy+h/f)/256);
-  const omax=Math.pow(2,oz);
-  for(let ty=oty0;ty<=oty1;ty++)for(let tx=otx0;tx<=otx1;tx++){
-   if(ty<0||ty>=omax)continue;
-   const wx=((tx%omax)+omax)%omax;
-   html+='<img class="overlay" alt="" draggable="false" onerror="this.style.display=\'none\'" src="https://cyberjapandata.gsi.go.jp/xyz/'+mapLayer+'/'+oz+'/'+wx+'/'+ty+'.png" style="left:'+((tx*256-oox)*f)+'px;top:'+((ty*256-ooy)*f)+'px;width:'+ts+'px;height:'+ts+'px">';
-  }
- }
+ return html;
+}
+function drawMap(){
+ const w=mapEl.clientWidth,h=mapEl.clientHeight;if(!w||!h)return;
+ const c=project(mapC.lat,mapC.lon),ox=c.x-w/2,oy=c.y-h/2;
+ let html=tileLayerHtml(baseLayer,BASE_DEF[baseLayer],ox,oy,w,h,'');
+ if(mapLayer!=='none'&&zoom>=10)html+=tileLayerHtml(mapLayer,OVER_DEF[mapLayer],ox,oy,w,h,'overlay');
  tilesEl.innerHTML=html;syncLayerCtl();
  const pin=$('pin');
  if(point){
@@ -373,6 +409,55 @@ async function lookupTapTerrain(ll,seq){
 
 /* ---------- 地点の確定と出力 ---------- */
 let pointSeq=0,currentMc='';
+
+/* ---------- 標高・傾斜（国土地理院 標高タイル dem） ---------- */
+const demCache={};
+function demTile(z,x,y){
+ const k=z+'/'+x+'/'+y;
+ if(!demCache[k])demCache[k]=fetch('https://cyberjapandata.gsi.go.jp/xyz/dem/'+k+'.txt')
+  .then(r=>{if(!r.ok)throw new Error('dem');return r.text()})
+  .then(t=>t.trim().split('\n').map(row=>row.split(',').map(v=>v==='e'?null:parseFloat(v))));
+ return demCache[k];
+}
+async function elevAt(lat,lon){
+ const z=14,n=Math.pow(2,z);
+ const fx=(lon+180)/360*n;
+ const fy=(1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n;
+ const tx=Math.floor(fx),ty=Math.floor(fy);
+ const grid=await demTile(z,tx,ty);
+ const px=Math.min(255,Math.max(0,Math.floor((fx-tx)*256)));
+ const py=Math.min(255,Math.max(0,Math.floor((fy-ty)*256)));
+ const v=grid[py]&&grid[py][px];
+ return (v==null||isNaN(v))?null:v;
+}
+async function lookupElevation(ll,seq){
+ $('outElev').textContent='取得中…';$('outSlope').textContent='取得中…';
+ try{
+  const dLat=30/111320,dLon=30/(111320*Math.cos(ll.lat*Math.PI/180));
+  const vals=await Promise.all([
+   elevAt(ll.lat,ll.lon),
+   elevAt(ll.lat,ll.lon+dLon),elevAt(ll.lat,ll.lon-dLon),
+   elevAt(ll.lat+dLat,ll.lon),elevAt(ll.lat-dLat,ll.lon)
+  ]);
+  if(seq!==pointSeq)return;
+  const c=vals[0];
+  $('outElev').textContent=c==null?'データなし':'約 '+c.toFixed(1)+' m';
+  const e=vals[1],w=vals[2],nn=vals[3],ss=vals[4];
+  if(e==null||w==null||nn==null||ss==null){$('outSlope').textContent='データなし';return}
+  const gx=(e-w)/60,gy=(nn-ss)/60; /* 東向き・北向きの勾配 */
+  const grad=Math.hypot(gx,gy);
+  const deg=Math.atan(grad)*180/Math.PI;
+  if(deg<0.5){$('outSlope').textContent='ほぼ平坦（'+deg.toFixed(1)+'°）';return}
+  /* 下り方向（勾配の逆向き）の方位 */
+  let az=Math.atan2(-gx,-gy)*180/Math.PI;if(az<0)az+=360;
+  const dirs=['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
+  const dir=dirs[Math.round(az/22.5)%16];
+  $('outSlope').textContent='約 '+deg.toFixed(1)+'°（'+dir+'向きに下る）';
+ }catch(err){
+  if(seq!==pointSeq)return;
+  $('outElev').textContent='取得できませんでした';$('outSlope').textContent='取得できませんでした';
+ }
+}
 async function setPoint(ll,knownAddress){
  point={lat:ll.lat,lon:ll.lon};
  const seq=++pointSeq;
@@ -383,6 +468,7 @@ async function setPoint(ll,knownAddress){
  $('outAddr').textContent=knownAddress||'住所を取得中…';
  drawMap();
  lookupTapTerrain(ll,++tapTerrainSeq);
+ lookupElevation(ll,seq);
  if(knownAddress)return;
  try{
   const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&accept-language=ja&lat='+ll.lat+'&lon='+ll.lon);
