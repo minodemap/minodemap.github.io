@@ -40,6 +40,7 @@ td.soil{cursor:pointer;background:#fffbe6}
 <button id="print" disabled>印刷 / PDF保存</button>
 <button id="g25" disabled>.g25を保存</button>
 <button id="clear" disabled>データをクリア</button>
+<label><input type="checkbox" id="coltoggle" checked> 推定柱状図</label>
 <div id="msg"></div>
 <div id="choice"></div>
 <div id="out"></div>
@@ -117,6 +118,20 @@ function parseG25(text,name){
   let prev=0;for(const row of rows){recompute(row,prev);prev=row.depth;}
   return{name,header,endTime,mode:'03',finalDepth:rows[rows.length-1].depth,rows};
 }
+function colSvg(soil){
+  const P={'粘性土':['#b8d4e8','M0,4 Q5,0 10,4 T20,4'],
+   '砂質土':['#f5e6b8',''],
+   '礫質土':['#d9d9d9',''],
+   '粘性盛土':['#cfe0d0','M0,4 Q5,0 10,4 T20,4'],
+   '砂質盛土':['#f0e0c0',''],
+   '礫質盛土':['#e0d8c8','']}[soil]||['#eee',''];
+  let inner='';
+  if(soil.includes('礫'))inner='<circle cx="5" cy="5" r="3" fill="none" stroke="#666"/><circle cx="14" cy="11" r="3.5" fill="none" stroke="#666"/><circle cx="7" cy="14" r="2.5" fill="none" stroke="#666"/>';
+  else if(soil.includes('砂'))inner='<circle cx="4" cy="4" r="0.8" fill="#a88"/><circle cx="11" cy="7" r="0.8" fill="#a88"/><circle cx="17" cy="4" r="0.8" fill="#a88"/><circle cx="7" cy="12" r="0.8" fill="#a88"/><circle cx="15" cy="14" r="0.8" fill="#a88"/>';
+  else inner='<path d="M0,5 Q5,1 10,5 T20,5" fill="none" stroke="#68a"/><path d="M0,12 Q5,8 10,12 T20,12" fill="none" stroke="#68a"/>';
+  if(soil.includes('盛土'))inner+='<path d="M0,16 L20,0" stroke="#999" stroke-width="0.5"/>';
+  return `<svg width="100%" height="16" viewBox="0 0 20 16" preserveAspectRatio="none" style="display:block"><rect width="20" height="16" fill="${P[0]}"/>${inner}</svg>`;
+}
 function esc(s){return String(s).replace(/[&<>"]/g,'');}
 function render(r,idx){
   const h=r.header;
@@ -126,7 +141,7 @@ function render(r,idx){
   const totalRows=Math.max(40,r.rows.length);
   for(let i=0;i<totalRows;i++){
     const row=r.rows[i];
-    if(!row){trs+='<tr>'+'<td></td>'.repeat(9)+'<td class="graph"></td></tr>';continue;}
+    if(!row){trs+='<tr>'+'<td></td>'.repeat(9)+'<td class="colcell"></td><td class="graph"></td></tr>';continue;}
     const blowTxt=row.blows>0?`打撃 ${String(row.blows).padStart(2,'0')} 回`:'';const obs=row.obs!==undefined?(row.obs&&blowTxt?blowTxt+' '+row.obs:(row.obs||blowTxt)):(blowTxt||(OBS[row.code]||''));
     // graph: load scale 0-100kg = 0-25% width; Nsw 0-200 = 25-100%
     const bx=row.isSelf?0:18, bw=row.isSelf?row.load*0.18:Math.min(row.nsw*0.335,82);
@@ -134,16 +149,16 @@ function render(r,idx){
     trs+=`<tr><td>${(row.depth/100).toFixed(2)}</td><td>${(row.load/100).toFixed(2)}</td>
     <td>${row.load}</td><td>${row.isSelf?'自沈':row.na}</td><td>${row.nsw}</td>
     <td class="soil" data-p="${idx}" data-i="${i}" title="クリック:粘性土→砂質土→礫質土 / 右クリック:盛土切替 / ドラッグ:範囲選択">${row.soil}</td><td>${row.nval.toFixed(1)}</td><td class="obs" data-p="${idx}" data-i="${i}" title="クリックで観察切替">${obs}</td>
-    <td class="graph">${bar}</td></tr>`;
+    <td class="colcell">${colSvg(row.soil)}</td><td class="graph">${bar}</td></tr>`;
   }
   const opts=r.rows.map(row=>`<option value="${row.depth}">${(row.depth/100).toFixed(2)}m</option>`).join('');
   return `<div class="page"><span class="mode">MODE ${r.mode}</span>
   <span class="ggraph">G<small>graph</small></span>
-  <table><colgroup><col style="width:8%"><col style="width:7%"><col style="width:7%"><col style="width:9%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:11%"><col style="width:32%"></colgroup><tr><td class="title" colspan="8">ジオカルテ　サウンディング試験結果　[25cmまるめ ]</td><td class="title">P ${idx+1}</td></tr>
+  <table><colgroup><col style="width:8%"><col style="width:7%"><col style="width:7%"><col style="width:9%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:11%"><col style="width:6%"><col style="width:26%"></colgroup><tr><td class="title" colspan="8">ジオカルテ　サウンディング試験結果　[25cmまるめ ]</td><td class="title">P ${idx+1}</td></tr>
   <tr><td class="sub" colspan="6">試験コード ${code}</td><td class="sub" colspan="3">最終貫入深さ　${(r.finalDepth/100).toFixed(2)}ｍ</td></tr>
   <tr><td class="sub" colspan="6">${date}</td><td class="sub" colspan="3">測点番号　${+h[4]}</td></tr>
   <tr><th>貫入深さ<br>D<br>[m]</th><th>荷重<br>Wsw<br>(kN)</th><th>荷重<br>Wsw<br>(kgf)</th>
-  <th>半回転数<br>Na</th><th>1mあたり<br>半回転数<br>Nsw</th><th>土質</th><th>換算Ｎ値</th><th>観察</th>
+  <th>半回転数<br>Na</th><th>1mあたり<br>半回転数<br>Nsw</th><th>土質</th><th>換算Ｎ値</th><th>観察</th><th class="colcell">推定<br>柱状図</th>
   <th style="position:relative;text-align:left;font-size:9px">
 <span style="position:absolute;left:1%">荷重</span>
 <span style="position:absolute;left:34%">1mあたりの半回転数(Nsw)</span><br>
@@ -205,6 +220,8 @@ function redraw(){
     td.onmousedown=e=>{if(e.button!==0)return;selRange={p:+td.dataset.p,a:+td.dataset.i,b:+td.dataset.i,type:'obs'};paintSel();};
     td.onmouseenter=()=>{if(selRange&&selRange.type==='obs'&&selRange.p===+td.dataset.p){selRange.b=+td.dataset.i;paintSel();}};});
   paintSel();
+  const ct=document.getElementById('coltoggle');
+  if(ct)document.querySelectorAll('.colcell').forEach(c=>c.style.display=ct.checked?'':'none');
 }
 function paintSel(){
   const fb=document.getElementById('floatbar');
@@ -250,6 +267,8 @@ drop.ondragover=e=>{e.preventDefault();drop.classList.add('over');};
 drop.ondragleave=()=>drop.classList.remove('over');
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');handle([...e.dataTransfer.files]);};
 document.getElementById('print').onclick=()=>window.print();
+document.getElementById('coltoggle').onchange=e=>{
+  document.querySelectorAll('.colcell').forEach(c=>c.style.display=e.target.checked?'':'none');};
 document.getElementById('clear').onclick=()=>{
   results=[];document.getElementById('out').innerHTML='';
   document.getElementById('msg').textContent='';
