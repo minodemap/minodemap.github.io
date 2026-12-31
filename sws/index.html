@@ -336,8 +336,9 @@ function sectionPages(){
   const grp=results.slice(g,g+10);
   const tiers=[grp.slice(0,5),grp.slice(5,10)].filter(t=>t.length);
   let body='';
+  const commonMaxD=Math.max(...grp.map(r=>r.finalDepth))/100;
   tiers.forEach(tier=>{
-   const maxD=Math.max(...tier.map(r=>r.finalDepth))/100;
+   const maxD=commonMaxD;
    const W=720,H=430,top=64,bot=H-16,ph=bot-top,left=50,colW=(W-left-20)/5;
    let s=`<svg width="100%" viewBox="0 0 ${W} ${H}" style="display:block">`;
    for(let d=0;d<=maxD;d+=1){const y=top+ph*d/maxD;s+=`<line x1="${left}" y1="${y}" x2="${W-20}" y2="${y}" stroke="#ddd"/><text x="${left-6}" y="${y+4}" font-size="11" text-anchor="end">${d.toFixed(0)}m</text>`;}
