@@ -118,7 +118,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--navy)}
 <body>
 <header>
   <button class="hbtn" id="treeBtn" type="button">☰ フォルダ</button>
-  <h1>NASファイラー <span style="font-size:11px;color:#c7d3e6;font-weight:400;white-space:nowrap">2026-12-31版5</span></h1>
+  <h1>NASファイラー <span style="font-size:11px;color:#c7d3e6;font-weight:400;white-space:nowrap">2026-12-31版6</span></h1>
   <span class="sub">会社の共有フォルダ（QuickConnect経由）／同期ではなく、その場で見て操作します</span>
   <span class="sp"></span>
   <span id="accountLabel"></span>
@@ -141,6 +141,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--navy)}
   <button class="tbtn" id="pasteBtn" type="button" disabled>貼り付け</button>
   <button class="tbtn danger" id="deleteBtn" type="button" disabled>🗑 削除</button>
   <button class="tbtn" id="viewBtn" type="button" title="表示切替">▦</button>
+  <button class="tbtn" id="linkCopyBtn" type="button" disabled title="今開いているフォルダ（選択中のフォルダがあればそれ）への直リンクをコピーします">🔗 リンクをコピー</button>
   <div id="searchBox">
     <input id="searchInput" type="search" placeholder="全共有フォルダを検索">
     <button class="tbtn" id="searchBtn" type="button">検索</button>
@@ -221,7 +222,9 @@ let sid = store.sid, account = store.account;
 let shares = [], items = [], currentPath = null; // null = 共有フォルダ一覧
 let selected = new Set(), clipboard = null, searchResults = null;
 function hashQuery(){ const m=/(?:^#|&)q=([^&]*)/.exec(location.hash||""); if(!m) return ""; try{ return decodeURIComponent(m[1].replace(/\+/g," ")).trim(); }catch(e){ return ""; } }
+function hashPath(){ const m=/(?:^#|&)path=([^&]*)/.exec(location.hash||""); if(!m) return ""; try{ return decodeURIComponent(m[1].replace(/\+/g," ")).trim(); }catch(e){ return ""; } }
 let pendingSearch = hashQuery();
+let pendingPath = hashPath();
 let searchAllShares = false;
 let historyStack = [], historyIdx = -1;
 let sortKey = "name", sortDir = 1, viewMode = store.view;
@@ -319,7 +322,12 @@ async function initAfterLogin(){
     shares = (r.data.shares||[]).map(normalize);
     treeChildren.clear(); treeOpen.clear();
     const saved = store.path;
-    const target = saved && shares.some(s=> saved===s.path || saved.startsWith(s.path+"/")) ? saved : null;
+    let target = saved && shares.some(s=> saved===s.path || saved.startsWith(s.path+"/")) ? saved : null;
+    if(pendingPath){
+      if(shares.some(s=> pendingPath===s.path || pendingPath.startsWith(s.path+"/"))) target = pendingPath;
+      else toast("リンクのフォルダが見つかりませんでした");
+      pendingPath = "";
+    }
     historyStack=[]; historyIdx=-1;
     await navigate(target, true);
     if(pendingSearch){ $("searchInput").value=pendingSearch; await doSearch(true); }
@@ -498,6 +506,8 @@ function renderToolbar(){
   $("copyBtn").disabled=!n; $("cutBtn").disabled=!n; $("deleteBtn").disabled=!n;
   $("pasteBtn").disabled=!(clipboard&&currentPath&&!searchResults);
   $("pasteBtn").textContent=clipboard?`貼り付け（${clipboard.paths.length}件${clipboard.move?"・移動":""}）`:"貼り付け";
+  const selFolder = one&&one.isdir ? one : null;
+  $("linkCopyBtn").disabled=!(selFolder||currentPath);
   $("mkdirBtn").disabled=!currentPath||!!searchResults;
   $("uploadBtn").disabled=!currentPath||!!searchResults;
   $("backBtn").disabled=historyIdx<=0;
@@ -793,6 +803,25 @@ function uploadOne(file,dir,overwrite,onProgress){
 }
 $("uploadsClose").onclick=()=>$("uploads").classList.remove("on");
 
+// ---- 直リンク ----
+function directLink(path){
+  return "https://minodemap.github.io/nas/?v=6#path="+encodeURIComponent(path);
+}
+async function copyDirectLink(path){
+  if(!path){ toast("フォルダを開いてからコピーしてください"); return; }
+  const url=directLink(path);
+  try{ await navigator.clipboard.writeText(url); toast("フォルダの直リンクをコピーしました"); }
+  catch(e){
+    await modal("フォルダの直リンク",
+      `<p style="margin:0 0 10px">下のリンクをコピーしてください。</p><input type="text" id="modalInput" readonly value="${esc(url)}">`,
+      [{label:"閉じる",value:null,primary:true}]);
+  }
+}
+$("linkCopyBtn").onclick=()=>{
+  const one=selected.size===1 ? (searchResults||items).find(i=>selected.has(i.path)) : null;
+  copyDirectLink(one&&one.isdir ? one.path : currentPath);
+};
+
 // ---- 検索 ----
 $("searchBtn").onclick=()=>doSearch(true);
 $("searchInput").addEventListener("keydown",(e)=>{ if(e.key==="Enter") doSearch(true); });
@@ -856,7 +885,7 @@ async function doSearch(allShares){
 function showCtx(x,y,it){
   const ctx=$("ctx");
   const btns=[];
-  if(it&&it.isdir) btns.push(["開く",()=>navigate(it.path)]);
+  if(it&&it.isdir){ btns.push(["開く",()=>navigate(it.path)]); btns.push(["リンクをコピー",()=>copyDirectLink(it.path)]); }
   if(it&&!it.isdir) btns.push(["開く／プレビュー",()=>openItem(it)]);
   btns.push(["ダウンロード",()=>$("downloadBtn").click()]);
   btns.push(["名前変更",()=>$("renameBtn").click()]);
@@ -894,6 +923,15 @@ addEventListener("keydown",(e)=>{
 
 // ---- 起動 ----
 addEventListener("hashchange",async()=>{
+  const p=hashPath();
+  if(p){
+    pendingPath=p;
+    if(sid && !$("login").classList.contains("on") && shares.length){
+      if(shares.some(s=> p===s.path || p.startsWith(s.path+"/"))){ pendingPath=""; await navigate(p); }
+      else { pendingPath=""; toast("リンクのフォルダが見つかりませんでした"); }
+    }
+    return;
+  }
   const q=hashQuery(); if(!q) return;
   pendingSearch=q; $("searchInput").value=q;
   if(sid && !$("login").classList.contains("on") && shares.length) await doSearch(true);
