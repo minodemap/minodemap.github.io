@@ -213,6 +213,7 @@ async function handle(files){
       results.push(/\.g25$/i.test(f.name)?parseG25(text,f.name):parseGTD(text,f.name));msgs.push(f.name+' OK');
     }catch(e){msgs.push(e.message);}
   }
+  results.sort((a,b)=>+a.header[4]-+b.header[4]);
   redraw();
   document.getElementById('msg').textContent=msgs.join(' / ');
   document.getElementById('print').disabled=!results.length;
