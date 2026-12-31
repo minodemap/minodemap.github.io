@@ -41,6 +41,7 @@ td.soil{cursor:pointer;background:#fffbe6}
 <button id="g25" disabled>.g25を保存</button>
 <button id="clear" disabled>データをクリア</button>
 <div id="msg"></div>
+<div id="choice"></div>
 <div id="out"></div>
 </main>
 <script>
@@ -155,6 +156,18 @@ function render(r,idx){
   ${trs}</table></div>`;
 }
 async function handle(files){
+  const hasGTD=files.some(f=>/\.gtd$/i.test(f.name));
+  const hasG25=files.some(f=>/\.g25$/i.test(f.name));
+  if(hasGTD&&hasG25){
+    const c=document.getElementById('choice');
+    c.innerHTML='<p>GTDとg25の両方があります。どちらで作りますか？</p>';
+    [['GTDで作る',files.filter(f=>/\.gtd$/i.test(f.name))],
+     ['g25で作る',files.filter(f=>/\.g25$/i.test(f.name))],
+     ['両方作る',files]].forEach(([label,fs])=>{
+      const b=document.createElement('button');b.textContent=label;
+      b.onclick=()=>{c.innerHTML='';handle(fs);};c.appendChild(b);});
+    return;
+  }
   results=[];const msgs=[];
   for(const f of files){
     try{const buf=await f.arrayBuffer();
