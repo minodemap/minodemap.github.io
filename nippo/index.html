@@ -33,7 +33,7 @@ canvas{width:100%;height:auto;border:1px solid #b9c4d4;background:#fff}
 <header>
 <img src="../tools/icon.svg" alt="MINODE" onerror="this.style.display='none'">
 <div><h1>業務日報作成</h1><p>㈱みので建設 — 入力してPDFを出力。出力したPDFは「開く」から読み込むと再編集できます</p></div>
-<span class="ver">2026-12-31版4</span>
+<span class="ver">2026-12-31版5</span>
 </header>
 <main>
 <div id="form"></div>
@@ -89,10 +89,8 @@ const SECTIONS=[
 ["enpou","遠方費","choice"],["fuel","燃料伝票","choice"],["fuelSheets","燃料伝票 枚数","text"],
 ["addClaim","追加請求事項","textarea","wide"]
 ]],
-["処分先・経費・備考",[
-["shobun1","処分先1（日付・台数など）","text"],["shobun2","処分先2","text"],["shobun3","処分先3","text"],
-["nyukin","経費 入金（円）","text"],["zankin","残金（円）","text"],["ryoshusho","領収書（枚）","text"],
-["biko","備考","textarea","wide"],["biko2","備考2","textarea","wide"],
+["備考",[
+["biko","備考","textarea","wide"],["biko2","備考2（右上小枠）","textarea","wide"],
 ["freeMemo","自由欄（下部大枠）","textarea","wide"]
 ]]
 ];
@@ -163,43 +161,58 @@ $("f_tantou").addEventListener("change",rememberTantou);
 $("f_motouke").addEventListener("input",refreshTantouList);
 $("clearSite").onclick=()=>{
  const d=collect();
- for(const id of ["kouji","address","tantou","tachiai","reqPoints","execPoints","addPoints","hatsuriPoints","addClaim","biko","biko2","freeMemo","nyukin","zankin","ryoshusho","fuelSheets"])d[id]="";
+ for(const id of ["kouji","address","tantou","tachiai","reqPoints","execPoints","addPoints","hatsuriPoints","addClaim","biko","biko2","freeMemo","fuelSheets"])d[id]="";
  d.date=todayStr();d.dateEnd="";apply(d);nameTouched=false;refresh();msg("現場分をクリアしました（メンバー・機械・車両などは残しています）");
 };
 function msg(t){$("msg").textContent=t;}
-/* ---------- 描画 ---------- */
+/* ---------- 描画（提出PDF実測レイアウト、単位pt） ---------- */
 const cv=$("cv"),ctx=cv.getContext("2d");
-const W=cv.width,H=cv.height,MX=70,MY=60,CW=W-MX*2;
-function cell(x,y,w,h,text,opt){
+const W=cv.width,H=cv.height,S=W/595.48;
+const X0=28.8,X1=566.4,COL=[28.8,83,179.5,276.5,373,470,566.4];
+function R(x,y,w,h,opt){
  opt=opt||{};
- ctx.strokeStyle="#000";ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
- if(!text)return;
- ctx.fillStyle="#000";ctx.textBaseline="middle";
- let size=opt.size||34;
- const lines=[];
- const raw=String(text).split("\n");
- ctx.font=(opt.bold?"bold ":"")+size+"px 'Yu Gothic','Hiragino Kaku Gothic ProN',Meiryo,sans-serif";
- for(const para of raw){
-  let line="";
-  for(const ch of para){
-   if(ctx.measureText(line+ch).width>w-16&&line){lines.push(line);line=ch;}else line+=ch;
-  }
-  lines.push(line);
- }
- while(lines.length*size*1.25>h-8&&size>16){size-=2;ctx.font=(opt.bold?"bold ":"")+size+"px 'Yu Gothic','Hiragino Kaku Gothic ProN',Meiryo,sans-serif";}
- const lh=size*1.25;let ty=y+h/2-(lines.length-1)*lh/2;
- ctx.textAlign=opt.align||"center";
- const tx=opt.align==="left"?x+10:(opt.align==="right"?x+w-10:x+w/2);
- for(const ln of lines){ctx.fillText(ln,tx,ty);ty+=lh;}
+ ctx.strokeStyle="#000";ctx.lineWidth=(opt.lw||0.6)*S;
+ ctx.setLineDash(opt.dash?[3*S,3*S]:[]);
+ ctx.strokeRect(x*S,y*S,w*S,h*S);ctx.setLineDash([]);
 }
-function choiceCell(x,y,w,h,val){
- ctx.strokeStyle="#000";ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
- ctx.fillStyle="#000";ctx.font="34px 'Yu Gothic',Meiryo,sans-serif";ctx.textBaseline="middle";ctx.textAlign="center";
- const cx=x+w/2,cy=y+h/2;
- ctx.fillText("有　・　無",cx,cy);
- if(val==="有"||val==="無"){
-  const ex=cx+(val==="有"?-62:62);
-  ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(ex,cy,42,30,0,0,Math.PI*2);ctx.stroke();
+function T(x,y,w,h,text,opt){
+ opt=opt||{};if(text==null||text==="")return;
+ let size=opt.size||11;
+ const setFont=()=>{ctx.font=(opt.bold?"bold ":"")+(size*S)+"px 'Yu Gothic','Hiragino Kaku Gothic ProN',Meiryo,sans-serif";};
+ setFont();
+ let lines=[];
+ const wrap=()=>{
+  lines=[];
+  for(const para of String(text).split("\n")){
+   let line="";
+   for(const ch of para){
+    if(ctx.measureText(line+ch).width>(w-6)*S&&line){lines.push(line);line=ch;}else line+=ch;
+   }
+   lines.push(line);
+  }
+ };
+ wrap();
+ while((lines.length*size*1.3>h-2||lines.some(l=>ctx.measureText(l).width>(w-4)*S))&&size>6){size-=0.5;setFont();wrap();}
+ ctx.fillStyle=opt.color||"#000";ctx.textBaseline="middle";
+ ctx.textAlign=opt.align||"center";
+ const tx=(opt.align==="left"?x+4:(opt.align==="right"?x+w-4:x+w/2))*S;
+ const lh=size*1.3;
+ let ty=(opt.valign==="top"?y+lh/2+2:y+h/2-(lines.length-1)*lh/2)*S;
+ for(const ln of lines){ctx.fillText(ln,tx,ty);ty+=lh*S;}
+}
+function C(x,y,w,h,text,opt){R(x,y,w,h,opt);T(x,y,w,h,text,opt);}
+// 有・無：記入あれば「有」だけ、無記入・無なら「無」だけ
+function choiceCell(x,y,w,h,val,hasEntry){
+ R(x,y,w,h);
+ T(x,y,w,h,(val==="有"||hasEntry)?"有":"無",{size:11});
+}
+function ampmCell(x,y,w,h,val){
+ R(x,y,w,h);
+ T(x,y,w,h,"AM・ＰＭ",{size:9.5});
+ if(val==="AM"||val==="PM"){
+  const cx=(x+w/2+(val==="AM"?-17:17))*S,cy=(y+h/2)*S;
+  ctx.strokeStyle="#000";ctx.lineWidth=0.7*S;
+  ctx.beginPath();ctx.ellipse(cx,cy,15*S,8*S,0,0,Math.PI*2);ctx.stroke();
  }
 }
 function fmtDate(s){
@@ -207,101 +220,108 @@ function fmtDate(s){
  const d=new Date(s+"T00:00:00");if(isNaN(d))return s;
  return d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日";
 }
+function fmtDateShort(s){
+ if(!s)return "";
+ const d=new Date(s+"T00:00:00");if(isNaN(d))return s;
+ return (d.getMonth()+1)+"月"+d.getDate()+"日";
+}
+function gridCols(y,h,from){
+ for(let i=from||0;i<5;i++)R(COL[i+1],y,COL[i+2]-COL[i+1],h);
+}
 function draw(){
  const d=collect();
  ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
- const L=CW*0.14,B=(CW-L)/5; // ラベル列＋5ブロック
- const bx=i=>MX+L+B*i;
- let y=MY;
- cell(MX,y,CW,110,"【　業　務　日　報　】",{size:52,bold:true});y+=110;
- y+=26;
- // 工事名・住所
- cell(MX,y,L,120,"工事名",{bold:true});
- cell(bx(0),y,B*2.6,120,d.kouji,{align:"left",size:36});
- cell(bx(2.6),y,L*0.8,120,"住所",{bold:true});
- cell(bx(2.6)+L*0.8,y,CW-L-B*2.6-L*0.8,120,d.address,{align:"left",size:30});
- y+=120;
- // 元請・担当者・工種
- cell(MX,y,L,120,"元請",{bold:true});
- cell(bx(0),y,B*2.6,120,d.motouke,{align:"left"});
- cell(bx(2.6),y,L*0.8,60,"担当者",{bold:true});
- cell(bx(2.6)+L*0.8,y,B*1.2,60,d.tantou?d.tantou+" 氏":"");
- cell(bx(3.8)+L*0.8,y,CW-L-B*3.8-L*0.8,60,"工種",{bold:true});
- cell(bx(2.6),y+60,L*0.8,60,"立会者",{bold:true});
- cell(bx(2.6)+L*0.8,y+60,B*1.2,60,d.tachiai?d.tachiai+" 氏":"");
- cell(bx(3.8)+L*0.8,y+60,CW-L-B*3.8-L*0.8,60,d.koushu||"地盤調査");
- y+=120;
- // 日付・稼働日
- cell(MX,y,L,76,"日付",{bold:true});
- cell(bx(0),y,B*2,76,fmtDate(d.date));
- cell(bx(2),y,B*0.4,76,"～");
- cell(bx(2.4),y,B*1.6,76,fmtDate(d.dateEnd||d.date));
- cell(bx(4),y,B*0.55,76,"【稼働日】",{size:28,bold:true});
- cell(bx(4.55),y,B*0.45,76,d.workDays||"1");
- y+=76;
- // 職長・メンバー（5人分を横並び）
- const people=[["職長",d.leader,d.leaderAmpm,d.leaderPeriod]];
- for(let i=1;i<=4;i++)people.push(["メンバー"+i,d["member"+i],d["member"+i+"Ampm"],d["member"+i+"Period"]]);
- cell(MX,y,L,150,"職長・\nメンバー",{bold:true,size:30});
- people.forEach((p,i)=>{
-  cell(bx(i),y,B,54,p[1]||"",{size:32});
-  cell(bx(i),y+54,B,48,p[2]||"AM・PM",{size:28});
-  cell(bx(i),y+102,B,48,p[3]||"　月　日～　月　日",{size:26});
- });
- y+=150;
- // 使用機械・車両
- cell(MX,y,L,64,"使用機械",{bold:true});
- cell(bx(0),y,B*2,64,d.machine);cell(bx(2),y,B*2,64,d.machine2);cell(bx(4),y,B,64,fmtDate(d.date),{size:26});
- y+=64;
- cell(MX,y,L,64,"車両",{bold:true});
- cell(bx(0),y,B*2,64,d.vehicle);cell(bx(2),y,B*2,64,d.vehicle2);cell(bx(4),y,B,64,fmtDate(d.date),{size:26});
- y+=64;
- // ポイント
- cell(MX,y,L,64,"依頼ポイント数",{bold:true,size:28});
- cell(bx(0),y,B,64,d.reqPoints?d.reqPoints+"P":"");
- cell(bx(1),y,L,64,"実施ポイント数",{bold:true,size:28});
- cell(bx(1)+L,y,B,64,d.execPoints?d.execPoints+"P":"");
- cell(bx(2)+L,y,L,64,"追加ポイント",{bold:true,size:28});
- choiceCell(bx(2)+L*2,y,B*0.9,64,d.addPointsChoice);
- cell(bx(2)+L*2+B*0.9,y,CW-L-(bx(2)+L*2+B*0.9-MX),64,(d.addPoints?d.addPoints+"P":"")+"　➡",{size:30});
- y+=64;
- // 有無行1
- cell(MX,y,L,64,"変更",{bold:true});choiceCell(bx(0),y,B,64,d.change);
- cell(bx(1),y,L,64,"ＳＤＳ",{bold:true});choiceCell(bx(1)+L,y,B,64,d.sds);
- cell(bx(2)+L,y,L,64,"ハツリ",{bold:true});
- cell(bx(2)+L*2,y,CW-L-(bx(2)+L*2-MX),64,"➡　"+(d.hatsuriPoints?d.hatsuriPoints+"P":"P"));
- y+=64;
- // 有無行2
- cell(MX,y,L,64,"バラシ",{bold:true});choiceCell(bx(0),y,B,64,d.barashi);
- cell(bx(1),y,L,64,"遠方費",{bold:true});choiceCell(bx(1)+L,y,B,64,d.enpou);
- cell(bx(2)+L,y,L,64,"燃料伝票",{bold:true,size:28});choiceCell(bx(2)+L*2,y,B,64,d.fuel);
- cell(bx(3)+L*2,y,CW-L-(bx(3)+L*2-MX),64,"（"+(d.fuelSheets||"　")+"）枚",{size:30});
- y+=64;
- // 追加請求事項
- cell(MX,y,L,76,"追加請求事項",{bold:true,size:28});
- cell(bx(0),y,CW-L,76,d.addClaim,{align:"left",size:32});
- y+=76;
- // 処分先
- cell(MX,y,L,110,"処分先",{bold:true});
- [d.shobun1,d.shobun2,d.shobun3].forEach((s,i)=>{
-  cell(bx(i*1.67),y,B*1.67,110,s||"　月　日\n　台",{size:30});
- });
- y+=110;
- // 経費
- cell(MX,y,L,80,"経費",{bold:true});
- cell(bx(0),y,B*1.6,80,"入金（"+(d.nyukin||"　　")+"）円　ｻｲﾝ",{size:30});
- cell(bx(1.6),y,B*1.6,80,"残金（"+(d.zankin||"　　")+"）円　ｻｲﾝ",{size:30});
- cell(bx(3.2),y,CW-L-B*3.2,80,"領収書（"+(d.ryoshusho||"　")+"）枚",{size:30});
- y+=80;
- // 備考
- cell(MX,y,L,90,"備考",{bold:true});
- cell(bx(0),y,B*2.5,90,d.biko,{align:"left",size:32});
- cell(bx(2.5),y,CW-L-B*2.5,90,d.biko2,{align:"left",size:32});
- y+=90;
- // 自由欄
- const freeH=H-MY-y;
- cell(MX,y,L,freeH,"自由欄",{bold:true,size:30});
- cell(bx(0),y,CW-L,freeH,d.freeMemo,{align:"left",size:34});
+ T(0,30,595.48,48,"【　業　務　日　報　】",{size:21,bold:true});
+ const L=(y,h,t,size)=>C(X0,y,COL[1]-X0,h,t,{size:size||11});
+ // 工事名・住所 83-122
+ L(83,39.4,"工事名");
+ C(COL[1],83,287-COL[1],39.4,d.kouji,{size:13.5});
+ C(287,83,75,39.4,"住所",{size:11});
+ C(362,83,X1-362,39.4,d.address,{size:11});
+ // 元請・担当者・立会者・工種 122-162
+ L(122.4,39.4,"元請");
+ C(COL[1],122.4,287-COL[1],39.4,d.motouke,{size:13.5});
+ C(287,122.4,75,19.7,"担当者",{size:11});
+ C(362,122.4,97,19.7,d.tantou?d.tantou+"　　　氏":"",{size:11});
+ C(459,122.4,X1-459,19.7,"工種",{size:11});
+ C(287,142.1,75,19.7,"立会者",{size:11});
+ C(362,142.1,97,19.7,d.tachiai?d.tachiai+"　　　氏":"",{size:11});
+ C(459,142.1,X1-459,19.7,d.koushu||"地盤調査",{size:11});
+ // 日付・稼働日 162-187
+ L(161.8,25.4,"日付");
+ C(COL[1],161.8,233-COL[1],25.4,fmtDate(d.date),{size:11});
+ C(233,161.8,129.5,25.4,"～　　"+fmtDate(d.dateEnd||d.date),{size:11});
+ C(362.5,161.8,42.5,25.4,"【稼働日】",{size:9,bold:true});
+ C(405,161.8,X1-405,25.4,d.workDays||"1",{size:11});
+ // 職長 187-226（名前・AMPM／メンバー期間）
+ L(187.2,38.9,"職長");
+ C(COL[1],187.2,COL[2]-COL[1],19.7,d.leader,{size:11});
+ ampmCell(COL[1],206.9,COL[2]-COL[1],19.2,d.leaderAmpm);
+ for(let i=1;i<=4;i++){
+  C(COL[i+1],187.2,COL[i+2]-COL[i+1],19.7,"",{});
+  C(COL[i+1],206.9,COL[i+2]-COL[i+1],19.2,d["member"+i+"Period"]||"　月　日～　月　日",{size:9.5});
+ }
+ if(d.leaderPeriod)T(COL[1],187.2,COL[2]-COL[1],19.7,"",{});
+ // メンバー 226-280（名前／AMPM）
+ L(226.1,54.2,"メンバー");
+ for(let i=0;i<5;i++){
+  const name=i===0?"":d["member"+i];
+  const ampm=i===0?"":d["member"+i+"Ampm"];
+  C(COL[i+1],226.1,COL[i+2]-COL[i+1],27.3,name,{size:11});
+  if(ampm)ampmCell(COL[i+1],253.4,COL[i+2]-COL[i+1],26.9,ampm);
+  else C(COL[i+1],253.4,COL[i+2]-COL[i+1],26.9,"",{});
+ }
+ // 使用機械 280-339
+ L(280.3,58.6,"使用機械");
+ gridCols(280.3,19.7);gridCols(300,19.2);gridCols(319.2,19.7);
+ T(COL[1],280.3,COL[2]-COL[1],19.7,d.machine,{size:11,bold:true});
+ T(COL[2],280.3,COL[3]-COL[2],19.7,d.machine2,{size:11,bold:true});
+ T(COL[1],319.2,COL[2]-COL[1],19.7,fmtDateShort(d.date),{size:9.5});
+ // 車両 339-378
+ L(338.9,39.3,"車両");
+ gridCols(338.9,19.7);gridCols(358.6,19.6);
+ T(COL[1],338.9,COL[2]-COL[1],19.7,d.vehicle,{size:11,bold:true});
+ T(COL[2],338.9,COL[3]-COL[2],19.7,d.vehicle2,{size:11,bold:true});
+ T(COL[1],358.6,COL[2]-COL[1],19.6,fmtDateShort(d.date),{size:9.5});
+ // 依頼ポイント数 378-417
+ L(378.2,38.9,"依頼ポイント数",8);
+ gridCols(378.2,19.7);gridCols(397.9,19.2);
+ T(COL[1],378.2,COL[2]-COL[1],38.9,d.reqPoints?d.reqPoints+"Ｐ":"",{size:17,bold:true,color:"#e60012"});
+ // 変更 417-437
+ L(417.1,19.7,"変更");
+ choiceCell(COL[1],417.1,COL[2]-COL[1],19.7,d.change);
+ gridCols(417.1,19.7,1);
+ // SDS・ハツリ 437-476
+ L(436.8,39.4,"ＳＤＳ");
+ choiceCell(COL[1],436.8,276.5-COL[1],39.4,d.sds);
+ C(276.5,436.8,96.5,39.4,"ハツリ　　　➡",{size:11});
+ C(373,436.8,X1-373,39.4,(d.hatsuriPoints||"")+"Ｐ",{size:19});
+ // 追加ポイント・実施ポイント数 476-515
+ L(476.2,38.8,"追加ポイント",8.5);
+ R(COL[1],476.2,276.5-COL[1],38.8);
+ T(COL[1],476.2,276.5-COL[1],38.8,((d.addPointsChoice==="有"||d.addPoints)?"有":"無")+"　　　　　➡",{size:11});
+ C(276.5,476.2,53.5,38.8,"実施ポイント数",{size:8});
+ C(330,476.2,X1-330,38.8,d.execPoints?d.execPoints+"P":"",{size:18,bold:true,color:"#e60012"});
+ // バラシ・遠方費・燃料伝票 515-554
+ L(515,39.4,"バラシ");
+ choiceCell(COL[1],515,COL[2]-COL[1],39.4,d.barashi);
+ C(179.5,515,53.5,39.4,"遠方費",{size:11});
+ choiceCell(233,515,416-233,39.4,d.enpou);
+ C(416,515,54,39.4,"燃料伝票",{size:11});
+ R(470,515,X1-470,19.7);R(470,534.7,X1-470,19.7);
+ T(470,515,X1-470,19.7,(d.fuel==="有"||d.fuelSheets)?"有":"無",{size:11});
+ T(470,534.7,X1-470,19.7,"（"+(d.fuelSheets||"")+"）枚",{size:11});
+ // 追加請求事項 554-594
+ C(X0,554.4,86.2,39.4,"追加請求事項",{size:11});
+ C(115,554.4,X1-115,39.4,d.addClaim,{size:11,align:"left"});
+ // 備考・自由欄 594-817（処分先・経費なし）
+ R(X0,593.8,X1-X0,817.4-593.8);
+ T(X0,593.8,60,22,"備考",{size:11});
+ T(X0+54,593.8,351-(X0+54),25.4,d.biko,{size:11,align:"left",valign:"top"});
+ C(351,593.8,X1-351,25.4,d.biko2,{size:11,align:"left"});
+ T(X0+6,625,X1-X0-12,817.4-631,d.freeMemo,{size:12,align:"left",valign:"top"});
+ // 外枠を太く
+ R(X0,83,X1-X0,817.4-83,{lw:1.4});
 }
 /* ---------- PDF生成（画像＋入力データ埋め込み） ---------- */
 function b64encodeBytes(bytes){
