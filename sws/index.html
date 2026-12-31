@@ -312,7 +312,7 @@ async function handle(files){
     }catch(e){msgs.push(e.message);}
   }
   results.sort((a,b)=>+a.header[4]-+b.header[4]);
-  redraw();window.sectionOnly=undefined;
+  redraw();
   document.getElementById('msg').textContent=msgs.join(' / ');
   document.getElementById('print').disabled=!results.length;
   document.getElementById('g25').disabled=!results.length;
