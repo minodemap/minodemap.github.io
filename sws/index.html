@@ -384,6 +384,7 @@ function autoSoil(){
    if(loose)fillEnd=i;
    else if(i>0&&fillEnd===i-1&&i+1<r.rows.length&&(r.rows[i+1].isSelf||r.rows[i+1].nsw<80))fillEnd=i;
    else if(row.depth>150)break;
+   if(row.depth>300)break;
   }
   r.rows.forEach((row,i)=>{
    if(i<=fillEnd)row.soil=row.soil.replace('土','盛土');
