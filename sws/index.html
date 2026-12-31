@@ -180,7 +180,7 @@ function colOverlay(r,total){
 function graphOverlay(r,total){
   let inner='';
   for(let k=1;k<20;k++)inner+=`<line x1="${k*5}" y1="0" x2="${k*5}" y2="${total*16}" stroke="#999" stroke-width="0.2" stroke-dasharray="1 1"/>`;
-  r.rows.forEach((row,i)=>{const y=i*16;const bx=row.isSelf?0:18,bw=row.isSelf?row.load*0.18:Math.min(row.nsw*0.335,82);
+  r.rows.forEach((row,i)=>{const y=i*16;const bw=row.isSelf?row.load*0.18:Math.min(row.nsw*0.335,82);const bx=row.isSelf?18-bw:18;
     inner+=`<defs><pattern id="gh${i}" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="2" fill="#ccc"/><rect width="1" height="2" fill="#555"/></pattern></defs><rect x="${bx}" y="${y+1}" width="${bw}" height="14" fill="url(#gh${i})" stroke="#333" stroke-width="0.3"/>`;});
   inner+=`<line x1="18" y1="0" x2="18" y2="${total*16}" stroke="#000" stroke-width="0.4"/>`;
   return `<svg width="100%" height="100%" viewBox="0 0 100 ${total*16}" preserveAspectRatio="none" style="display:block;position:absolute;inset:0">${inner}</svg>`;
