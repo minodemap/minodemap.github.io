@@ -33,7 +33,7 @@ canvas{width:100%;height:auto;border:1px solid #b9c4d4;background:#fff}
 <header>
 <img src="../tools/icon.svg" alt="MINODE" onerror="this.style.display='none'">
 <div><h1>業務日報作成</h1><p>㈱みので建設 — 入力してPDFを出力。出力したPDFは「開く」から読み込むと再編集できます</p></div>
-<span class="ver">2026-12-31版5</span>
+<span class="ver">2026-12-31版6</span>
 </header>
 <main>
 <div id="form"></div>
@@ -53,8 +53,10 @@ canvas{width:100%;height:auto;border:1px solid #b9c4d4;background:#fff}
 <button class="sub" id="openPdfBtn">PDFを開く（再編集）</button>
 <input type="file" id="openPdf" accept="application/pdf" hidden>
 <button class="warn" id="clearSite">現場分をクリア</button>
+<button class="sub" id="pickSaveDir">保存先フォルダを選ぶ</button>
 </div>
 <div id="msg"></div>
+<p class="note" id="saveDirNote">保存先：未設定（PDFは通常のダウンロード先に保存されます）。「保存先フォルダを選ぶ」でデスクトップを選ぶと、次回からそこへ直接保存します。</p>
 <p class="note">入力内容はこの端末に自動保存され、次回開いたときに前回値が入ります。PDFには入力データが埋め込まれるため、このツールで開き直すと入力欄に復元されます。通常のPDFとしても開けます。</p>
 </div>
 <div class="card">
@@ -369,15 +371,79 @@ function concat(parts){
  for(const p of parts){r.set(p,o);o+=p.length;}
  return r;
 }
-$("makePdf").onclick=()=>{
+/* ---------- 保存先フォルダ記憶（File System Access API） ---------- */
+function idb(){
+ return new Promise((res,rej)=>{
+  const rq=indexedDB.open("nippo",1);
+  rq.onupgradeneeded=()=>rq.result.createObjectStore("kv");
+  rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error);
+ });
+}
+async function idbSet(key,val){
+ const db=await idb();
+ return new Promise((res,rej)=>{
+  const tx=db.transaction("kv","readwrite");
+  tx.objectStore("kv").put(val,key);
+  tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);
+ });
+}
+async function idbGet(key){
+ const db=await idb();
+ return new Promise((res,rej)=>{
+  const rq=db.transaction("kv").objectStore("kv").get(key);
+  rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error);
+ });
+}
+let saveDirHandle=null;
+async function refreshSaveDirNote(){
+ const note=$("saveDirNote");
+ if(!window.showDirectoryPicker){
+  note.textContent="保存先：このブラウザは保存先フォルダ指定に対応していないため、PDFは通常のダウンロード先に保存されます（Chrome／Edgeで開くとデスクトップへ直接保存できます）。";
+  $("pickSaveDir").disabled=true;return;
+ }
+ try{saveDirHandle=await idbGet("saveDir");}catch(e){saveDirHandle=null;}
+ note.textContent=saveDirHandle
+  ?"保存先：「"+saveDirHandle.name+"」フォルダ（次回からここへ直接保存します。変える場合は「保存先フォルダを選ぶ」）"
+  :"保存先：未設定（PDFは通常のダウンロード先に保存されます）。「保存先フォルダを選ぶ」でデスクトップを選ぶと、次回からそこへ直接保存します。";
+}
+$("pickSaveDir").onclick=async()=>{
+ if(!window.showDirectoryPicker){msg("このブラウザは保存先フォルダ指定に対応していません。通常ダウンロードで保存します。");return;}
+ try{
+  const handle=await window.showDirectoryPicker({mode:"readwrite"});
+  saveDirHandle=handle;
+  await idbSet("saveDir",handle);
+  await refreshSaveDirNote();
+  msg("保存先を「"+handle.name+"」に設定しました。次回からPDFはここへ保存されます。");
+ }catch(e){
+  if(e&&e.name==="AbortError")return;
+  msg("保存先の設定に失敗しました："+e.message);
+ }
+};
+async function savePdfBytes(bytes,name){
+ if(saveDirHandle&&window.showDirectoryPicker){
+  try{
+   let perm=await saveDirHandle.queryPermission({mode:"readwrite"});
+   if(perm!=="granted")perm=await saveDirHandle.requestPermission({mode:"readwrite"});
+   if(perm==="granted"){
+    const fh=await saveDirHandle.getFileHandle(name,{create:true});
+    const ws=await fh.createWritable();
+    await ws.write(bytes);await ws.close();
+    return "「"+saveDirHandle.name+"」フォルダ";
+   }
+  }catch(e){/* フォールバックへ */}
+ }
+ const blob=new Blob([bytes],{type:"application/pdf"});
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ return "ダウンロード先";
+}
+$("makePdf").onclick=async()=>{
  try{
   const bytes=makePdfBytes();
-  const blob=new Blob([bytes],{type:"application/pdf"});
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);
-  a.download=($("filename").value||"業務日報.pdf").replace(/\.pdf$/i,"")+".pdf";
-  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  msg("PDFを作成しました（"+Math.round(bytes.length/1024)+"KB）。このPDFを「PDFを開く」で読み込むと再編集できます。");
+  const name=($("filename").value||"業務日報.pdf").replace(/\.pdf$/i,"")+".pdf";
+  const where=await savePdfBytes(bytes,name);
+  msg("PDFを作成して"+where+"に保存しました（"+Math.round(bytes.length/1024)+"KB）。このPDFを「PDFを開く」で読み込むと再編集できます。");
  }catch(e){msg("PDF作成に失敗しました："+e.message);}
 };
 /* ---------- PDF読み込み（埋め込みデータ復元） ---------- */
@@ -494,7 +560,7 @@ $("pickFolder").addEventListener("change",ev=>{
  if(!$("f_date").value)$("f_date").value=todayStr();
  if(!$("f_koushu").value)$("f_koushu").value="地盤調査";
  if(!$("f_workDays").value)$("f_workDays").value="1";
- refresh();refreshTantouList();
+ refresh();refreshTantouList();refreshSaveDirNote();
 })();
 </script>
 </body>
