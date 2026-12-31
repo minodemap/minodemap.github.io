@@ -154,7 +154,7 @@ function colSvg(soil,pos,len){
   if(soil.includes('礫'))inner='<circle cx="3" cy="3" r="2" fill="none" stroke="#8a5a2b"/><circle cx="9" cy="5" r="2.5" fill="none" stroke="#8a5a2b"/><circle cx="16" cy="3" r="2" fill="none" stroke="#8a5a2b"/><circle cx="5" cy="11" r="2.5" fill="none" stroke="#8a5a2b"/><circle cx="13" cy="12" r="3" fill="none" stroke="#8a5a2b"/><circle cx="18" cy="10" r="1.8" fill="none" stroke="#8a5a2b"/>';
   else if(soil.includes('砂'))inner=Array.from({length:24},(_,k)=>`<circle cx="${(k%6)*3.5+2}" cy="${Math.floor(k/6)*4+2}" r="0.7" fill="#8a6d1f"/>`).join('');
   else inner='<path d="M0,2 H20 M0,5 H20 M0,8 H20 M0,11 H20 M0,14 H20" stroke="#4a7fb5" stroke-width="0.5"/>';
-  if(soil.includes('盛土')){const y1=16*(pos||0)/(len||1),y2=16*((pos||0)+1)/(len||1);inner+=`<path d="M0,${y1} L20,${y2} M0,${y2} L20,${y1}" stroke="#555" stroke-width="0.6"/>`;}
+  if(soil.includes('盛土')){const L=len||1,P0=pos||0;inner+=`<path d="M0,${-16*P0} L20,${16*(L-P0)} M0,${16*(L-P0)} L20,${-16*P0}" stroke="#555" stroke-width="0.6"/>`;}
   return `<svg width="100%" height="16" viewBox="0 0 20 16" preserveAspectRatio="none" style="display:block"><rect width="20" height="16" fill="${P[0]}"/>${inner}</svg>`;
 }
 function metaVal(id){const e=document.getElementById(id);return e?e.value:'';}
