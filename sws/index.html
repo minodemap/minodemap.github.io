@@ -287,11 +287,10 @@ function sectionPages(){
      const gx=cx+4,gwpx=gw/100*(colW*0.42);
      s+=`<rect x="${row.isSelf?gx-gwpx*0.3:gx}" y="${y+1}" width="${Math.max(1,gwpx)}" height="${Math.max(1,h-2)}" fill="#888"/>`;
     });
-    if(r.water&&!isNaN(parseFloat(r.water))){const wy=top+ph*parseFloat(r.water)/maxD;s+=`<line x1="${x+6}" y1="${wy}" x2="${x+colW-6}" y2="${wy}" stroke="#1a5fb4" stroke-width="1.6" stroke-dasharray="5 3"/>`;}
    });
    body+=s+'</svg>';
   });
-  out+=`<div class="page"><div class="pagehead"><h2>推定断面図（測点No.${+grp[0].header[4]}〜${+grp[grp.length-1].header[4]}）</h2></div>${body}<div style="font-size:11px">左:推定柱状図（青=粘性土 黄=砂質土 茶=礫質土 斜線=盛土） 右:Nsw/荷重バー 青破線=水位</div></div>`;
+  out+=`<div class="page"><div class="pagehead"><h2>推定断面図（測点No.${+grp[0].header[4]}〜${+grp[grp.length-1].header[4]}）</h2></div>${body}<div style="font-size:11px">左:推定柱状図（青=粘性土 黄=砂質土 茶=礫質土 斜線=盛土） 右:Nsw/荷重バー</div></div>`;
  }
  return out;
 }
