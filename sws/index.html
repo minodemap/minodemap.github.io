@@ -43,6 +43,9 @@ td.soil{cursor:pointer;background:#fffbe6}
 <div id="msg"></div>
 <div id="choice"></div>
 <div id="out"></div>
+<div id="floatbar" style="position:fixed;right:16px;top:120px;z-index:99;background:#fff;border:2px solid #1a2a6c;border-radius:10px;padding:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);display:none;max-width:150px">
+<div id="floathead" style="cursor:move;font-weight:bold;color:#1a2a6c;padding:2px 4px 6px">土質変更 ⠿</div>
+<div id="floatbtns" style="display:flex;flex-wrap:wrap;gap:4px"></div></div>
 </main>
 <script>
 const OBS={J00:'ﾊﾔｲ',J01:'ｵｿｲ',J02:'ﾊﾔｲﾛｯﾄﾞ回転',J03:'ｵｿｲﾛｯﾄﾞ回転',P02:'ｼﾞｬﾘｼﾞｬﾘ',P03:'ｶﾞﾘｶﾞﾘ'};
@@ -136,7 +139,7 @@ function render(r,idx){
   const opts=r.rows.map(row=>`<option value="${row.depth}">${(row.depth/100).toFixed(2)}m</option>`).join('');
   return `<div class="edit"><b>測点${+h[4]} 土質編集</b>
   <select id="from${idx}">${opts}</select>〜<select id="to${idx}">${opts}</select>
-  ${['砂質土','粘性土','礫質土','砂質盛土','粘性盛土','礫質盛土'].map(x=>`<button onclick="applySoil(${idx},'${x}')">${x}にする</button>`).join('')}
+  ${['砂質土','粘性土','礫質土','砂質盛土','粘性盛土','礫質盛土'].map(x=>`<button onclick="applySoil(${idx},'${x}')">${x}</button>`).join('')}
   <span>土質クリック:粘性土→砂質土→礫質土／右クリック:盛土切替／ドラッグで範囲選択してボタンで一括変更。観察クリックでモーターストール・掘削・擁壁底版等に切替</span></div>
   <div class="page"><span class="mode">MODE ${r.mode}</span>
   <span class="ggraph">G<small>graph</small></span>
@@ -210,6 +213,12 @@ function redraw(){
   paintSel();
 }
 function paintSel(){
+  const fb=document.getElementById('floatbar');
+  if(fb){
+    if(selRange){fb.style.display='block';
+      document.getElementById('floatbtns').innerHTML=['砂質土','粘性土','礫質土','砂質盛土','粘性盛土','礫質盛土'].map(x=>`<button onclick="applySoil(${selRange.p},'${x}')">${x}</button>`).join('');
+    }else fb.style.display='none';
+  }
   document.querySelectorAll('td.soil').forEach(td=>{
     const on=selRange&&+td.dataset.p===selRange.p&&+td.dataset.i>=Math.min(selRange.a,selRange.b)&&+td.dataset.i<=Math.max(selRange.a,selRange.b);
     td.style.background=on?'#cfe0ff':'';});
@@ -262,4 +271,8 @@ document.getElementById('g25').onclick=()=>{
     a.download=r.name.replace(/\.GTD$/i,'.g25');a.click();
   }
 };
+(function(){const fb=document.getElementById('floatbar'),fh=document.getElementById('floathead');let dx,dy,drag=false;
+fh.onmousedown=e=>{drag=true;dx=e.clientX-fb.offsetLeft;dy=e.clientY-fb.offsetTop;e.preventDefault();};
+document.addEventListener('mousemove',e=>{if(drag){fb.style.left=(e.clientX-dx)+'px';fb.style.top=(e.clientY-dy)+'px';fb.style.right='auto';}});
+document.addEventListener('mouseup',()=>drag=false);})();
 </script></body></html>
