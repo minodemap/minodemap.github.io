@@ -35,7 +35,7 @@ td.obs{font-size:10px;white-space:normal;word-break:break-all}
 .bar{position:absolute;top:2px;bottom:2px;display:block;background-color:#b5b5b5;background-image:repeating-linear-gradient(45deg,#555 0,#555 2px,transparent 2px,transparent 5px);border-right:1px solid #333}
 .edit{background:#fff;border:1px solid #16294d;border-radius:10px;padding:14px;margin:18px auto 0;max-width:190mm}
 .edit select,.edit button{font-size:16px;padding:10px;margin:4px}
-td.soil{cursor:pointer;background:#fffbe6}
+td.soil{cursor:pointer;background:#fffbe6}td.soil.auto{color:#1a5fb4;font-weight:bold}@media print{td.soil.auto{color:#000;font-weight:normal}}
 @media print{
  .edit{display:none}
  body{background:#fff}header,#drop,button,#msg,#meta,#floatbar,#levelgrid,label,select{display:none!important}
@@ -50,7 +50,7 @@ td.soil{cursor:pointer;background:#fffbe6}
 <button id="print" disabled>印刷 / PDF保存</button>
 <button id="g25" disabled>.g25を保存</button>
 <button id="clear" disabled>データをクリア</button>
-<label><input type="checkbox" id="coltoggle" checked> 推定柱状図</label> <label><input type="checkbox" id="sectoggle" checked onchange="redraw()"> 断面図</label>
+<label><input type="checkbox" id="coltoggle" checked> 推定柱状図</label> <label><input type="checkbox" id="sectoggle" checked onchange="redraw()"> 断面図</label> <button onclick="autoSoil()">土質自動判定</button>
 <label>qa <select id="qaformula"><option value="juhinkyo">住品協式</option><option value="kokuji">告示式</option><option value="off">OFF</option></select></label>
 <datalist id="kbmtypes"><option value="KBM"><option value="BM"><option value="GL"></datalist><div id="meta" style="position:sticky;top:0;z-index:50;box-shadow:0 2px 8px #0003;background:#fff;border:1px solid #16294d;border-radius:10px;padding:12px;margin-top:14px;display:flex;flex-wrap:wrap;gap:8px">
 <label>物件名 <input id="m-name" size="24"></label>
@@ -203,7 +203,7 @@ function renderPage(r,idx,start){
     const bar=`<svg width="100%" height="16" viewBox="0 0 100 16" preserveAspectRatio="none" style="display:block"><defs><pattern id="h${i}" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="2" fill="#ccc"/><rect width="1" height="2" fill="#555"/></pattern></defs>${Array.from({length:19},(_,k)=>`<line x1="${(k+1)*5}" y1="0" x2="${(k+1)*5}" y2="16" stroke="#999" stroke-width="0.2" stroke-dasharray="1 1"/>`).join('')}<line x1="18" y1="0" x2="18" y2="16" stroke="#000" stroke-width="0.4"/><rect x="${bx}" y="1" width="${bw}" height="14" fill="url(#h${i})" stroke="#333" stroke-width="0.3"/></svg>`;
     trs+=`<tr><td>${(row.depth/100).toFixed(2)}</td><td>${(row.load/100).toFixed(2)}</td>
     <td>${row.load}</td><td>${row.isSelf?'自沈':row.na}</td><td>${row.nsw}</td>
-    <td class="soil" data-p="${idx}" data-i="${i}" title="クリック:粘性土→砂質土→礫質土 / 右クリック:盛土切替 / ドラッグ:範囲選択">${row.soil}</td><td>${row.nval.toFixed(1)}</td><td class="obs" data-p="${idx}" data-i="${i}" title="クリックで観察切替">${obs}</td>
+    <td class="soil${row.auto?' auto':''}" data-p="${idx}" data-i="${i}" title="クリック:粘性土→砂質土→礫質土 / 右クリック:盛土切替 / ドラッグ:範囲選択">${row.soil}</td><td>${row.nval.toFixed(1)}</td><td class="obs" data-p="${idx}" data-i="${i}" title="クリックで観察切替">${obs}</td>
     <td class="qacell">${(row.qa||0).toFixed(1)}</td>${j===0?`<td class="colcell" rowspan="${totalRows}">${colOverlay({rows:chunk},totalRows)}</td>`:''}${j===0?`<td class="graph" rowspan="${totalRows}">${graphOverlay({rows:chunk},totalRows)}</td>`:''}</tr>`;
   }
   const opts=r.rows.map(row=>`<option value="${row.depth}">${(row.depth/100).toFixed(2)}m</option>`).join('');
@@ -312,7 +312,7 @@ async function handle(files){
     }catch(e){msgs.push(e.message);}
   }
   results.sort((a,b)=>+a.header[4]-+b.header[4]);
-  redraw();
+  autoSoil();
   document.getElementById('msg').innerHTML=msgs.join(' / ')+(window.ocrUsed?'<br><b style="color:#c00">OCRで読み取りました。数値が間違っている可能性があるため、元の報告書と照らし合わせて確認してください。</b>':'');window.ocrUsed=false;
   document.getElementById('print').disabled=!results.length;
   document.getElementById('g25').disabled=!results.length;
@@ -363,6 +363,23 @@ function sectionPages(){
  }
  return out;
 }
+function autoSoil(){
+ results.forEach(r=>{
+  r.rows.forEach(row=>{
+   const obs=row.obs||'';
+   const orig=row.soil;
+   if(obs.includes('ｶﾞﾘ')||row.blows>0)row.soil='礫質土';
+   else if(obs.includes('ｼﾞｬﾘ'))row.soil='砂質土';
+   else if(row.isSelf)row.soil=row.load>=50?'粘性土':'砂質土';
+   else if(row.nsw>=150)row.soil='礫質土';
+   else if(row.nsw>=50)row.soil='砂質土';
+   else row.soil='粘性土';
+   row.auto=row.soil!==orig;
+  });
+  let prev=0;r.rows.forEach(row=>{recompute(row,prev);prev=row.depth;});
+ });
+ redraw();
+}
 function redraw(){
   renderGrid();
   document.getElementById('out').innerHTML=window.sectionOnly?sectionPages():results.map(render).join('')+sectionPages();
@@ -377,7 +394,7 @@ function redraw(){
       if(selRange&&selRange.a!==selRange.b)return; // drag selection, keep
       const row=results[+td.dataset.p].rows[+td.dataset.i];
       const base=row.soil.replace('盛土','土');
-      row.soil=cycle[(cycle.indexOf(base)+1)%3];
+      row.soil=cycle[(cycle.indexOf(base)+1)%3];row.auto=false;
       recomputeAll(+td.dataset.p);redraw();};
     td.oncontextmenu=e=>{e.preventDefault();
       const row=results[+td.dataset.p].rows[+td.dataset.i];
