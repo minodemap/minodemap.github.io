@@ -348,8 +348,8 @@ function sectionPages(){
     s+=`<text x="${cx}" y="38" font-size="11" text-anchor="middle">標高 ${esc(r.kbmType||'KBM')} ${esc(r.kbm||'-')}</text>`;
     s+=`<text x="${cx}" y="54" font-size="11" text-anchor="middle">水位 GL-${esc(r.water||'-')}m</text>`;
     const bw=Math.min(46,colW*0.34),bx=cx-bw-4;
-    r.rows.forEach(row=>{
-     const y=top+ph*(row.depth/100-0.25)/maxD,h=ph*0.25/maxD;
+    let prevD=0;r.rows.forEach(row=>{
+     const y=top+ph*(prevD/100)/maxD,h=ph*((row.depth-prevD)/100)/maxD;prevD=row.depth;
      const bg=row.soil.includes('礫')?'#e3c9a8':row.soil.includes('砂')?'#f7e7a8':'#c7dcf0';
      s+=`<rect x="${bx}" y="${y}" width="${bw}" height="${h}" fill="${bg}" stroke="#999" stroke-width="0.4"/>`;
      if(row.soil.includes('盛土'))s+=`<line x1="${bx}" y1="${y}" x2="${bx+bw}" y2="${y+h}" stroke="#555" stroke-width="0.5"/>`;
