@@ -375,6 +375,7 @@ function autoSoil(){
    else if(row.nsw>=150)row.soil='礫質土';
    else if(row.nsw>=50)row.soil='砂質土';
    else row.soil='粘性土';
+   if(row.depth<=150&&(row.isSelf||row.nsw<80))row.soil=row.soil.replace('土','盛土');
    row.auto=row.soil!==orig;
   });
   let prev=0;r.rows.forEach(row=>{recompute(row,prev);prev=row.depth;});
