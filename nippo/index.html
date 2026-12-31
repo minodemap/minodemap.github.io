@@ -33,7 +33,7 @@ canvas{width:100%;height:auto;border:1px solid #b9c4d4;background:#fff}
 <header>
 <img src="../tools/icon.svg" alt="MINODE" onerror="this.style.display='none'">
 <div><h1>業務日報作成</h1><p>㈱みので建設 — 入力してPDFを出力。出力したPDFは「開く」から読み込むと再編集できます</p></div>
-<span class="ver">2026-12-31版8</span>
+<span class="ver">2026-12-31版9</span>
 </header>
 <main>
 <div id="form"></div>
@@ -211,12 +211,8 @@ function choiceCell(x,y,w,h,val,hasEntry){
 }
 function ampmCell(x,y,w,h,val){
  R(x,y,w,h);
- T(x,y,w,h,"AM・ＰＭ",{size:9.5});
- if(val==="AM"||val==="PM"){
-  const cx=(x+w/2+(val==="AM"?-17:17))*S,cy=(y+h/2)*S;
-  ctx.strokeStyle="#000";ctx.lineWidth=0.7*S;
-  ctx.beginPath();ctx.ellipse(cx,cy,15*S,8*S,0,0,Math.PI*2);ctx.stroke();
- }
+ // ○付けではなく、該当するAM／PMだけを書く
+ if(val==="AM"||val==="PM"||val==="AM・PM")T(x,y,w,h,val,{size:11});
 }
 function fmtDate(s){
  if(!s)return "";
