@@ -33,7 +33,7 @@ canvas{width:100%;height:auto;border:1px solid #b9c4d4;background:#fff}
 <header>
 <img src="../tools/icon.svg" alt="MINODE" onerror="this.style.display='none'">
 <div><h1>業務日報作成</h1><p>㈱みので建設 — 入力してPDFを出力。出力したPDFは「開く」から読み込むと再編集できます</p></div>
-<span class="ver">2026-12-31版10</span>
+<span class="ver">2026-12-31版11</span>
 </header>
 <main>
 <div id="form"></div>
@@ -165,7 +165,7 @@ $("f_motouke").addEventListener("input",refreshTantouList);
 $("clearSite").onclick=()=>{
  const d=collect();
  for(const id of ["kouji","address","tantou","tachiai","reqPoints","execPoints","addPoints","hatsuriPoints","addClaim","biko","biko2","freeMemo","fuelSheets"])d[id]="";
- d.date=todayStr();d.dateEnd="";d.leader=DEFAULT_LEADER;apply(d);nameTouched=false;refresh();msg("現場分をクリアしました（メンバー・機械・車両などは残しています）");
+ d.date=todayStr();d.dateEnd="";d.leader=DEFAULT_LEADER;d.reqPoints="5";apply(d);nameTouched=false;refresh();msg("現場分をクリアしました（メンバー・機械・車両などは残しています）");
 };
 function msg(t){$("msg").textContent=t;}
 /* ---------- 描画（提出PDF実測レイアウト、単位pt） ---------- */
@@ -505,6 +505,9 @@ function parseFolderInfo(folderName,names){
  if(comp&&!/業務日報|地盤調査/.test(comp[1])){out.motouke=comp[1];filled.push("元請");}
  let pm=joined.match(/(\d{1,3})\s*(?:P|Ｐ|ポイント|測点)/i)||joined.match(/(?:ポイント|測点)\s*(\d{1,3})/);
  if(pm){out.reqPoints=pm[1];out.execPoints=pm[1];filled.push("ポイント数");}
+ // GTDファイル数＝実施ポイント数（1ポイント1ファイル、同名コピーは1件に数える）
+ const gtdNames=new Set((names||[]).map(n=>String(n).split(/[\\/]/).pop()).filter(n=>/\.gtd$/i.test(n)).map(n=>n.toLowerCase()));
+ if(gtdNames.size){out.execPoints=String(gtdNames.size);if(!filled.includes("ポイント数"))filled.push("実施ポイント数（GTD "+gtdNames.size+"件）");}
  if(/HABあり/i.test(joined)){out.biko="HABあり";filled.push("備考");}
  else if(/HABなし/i.test(joined)){out.biko="HABなし";filled.push("備考");}
  if(/ボーリング/.test(joined)&&!/SWS/i.test(joined)){out.koushu="地盤調査（ボーリング）";filled.push("工種");}
@@ -561,6 +564,7 @@ $("pickFolder").addEventListener("change",ev=>{
  if(!$("f_koushu").value)$("f_koushu").value="地盤調査";
  if(!$("f_workDays").value)$("f_workDays").value="1";
  if(!$("f_leader").value.trim())$("f_leader").value=DEFAULT_LEADER;
+ if(!$("f_reqPoints").value.trim())$("f_reqPoints").value="5";
  refresh();refreshTantouList();refreshSaveDirNote();
 })();
 </script>
