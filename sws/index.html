@@ -329,6 +329,8 @@ file.onchange=()=>handle([...file.files]);
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over');};
 drop.ondragleave=()=>drop.classList.remove('over');
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');handle([...e.dataTransfer.files]);};
+document.ondragover=e=>e.preventDefault();
+document.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files.length)handle([...e.dataTransfer.files]);};
 document.querySelectorAll('#meta input').forEach(i=>i.oninput=()=>{if(results.length)redraw();});
 document.getElementById('print').onclick=()=>window.print();
 document.getElementById('qaformula').onchange=e=>{qaMode=e.target.value;
