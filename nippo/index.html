@@ -33,11 +33,17 @@ canvas{width:100%;height:auto;border:1px solid #b9c4d4;background:#fff}
 <header>
 <img src="../tools/icon.svg" alt="MINODE" onerror="this.style.display='none'">
 <div><h1>業務日報作成</h1><p>㈱みので建設 — 入力してPDFを出力。出力したPDFは「開く」から読み込むと再編集できます</p></div>
-<span class="ver">2026-12-31版1</span>
+<span class="ver">2026-12-31版2</span>
 </header>
 <main>
 <div id="form"></div>
 <div>
+<div class="card" id="dropCard">
+<h2>現場フォルダをドロップ</h2>
+<div id="dropZone" style="border:2px dashed #16294d;border-radius:10px;padding:22px 12px;text-align:center;color:#16294d;font-weight:700;background:#f4f7fb">ここに現場フォルダをドラッグ＆ドロップ<br><span style="font-size:12px;font-weight:400;color:#44536b">フォルダ名・ファイル名から分かる情報だけ自動入力します</span></div>
+<div class="btns" style="margin-top:10px"><button class="sub" id="pickFolderBtn">フォルダを選ぶ</button>
+<input type="file" id="pickFolder" webkitdirectory hidden></div>
+</div>
 <div class="card">
 <h2>出力・読み込み</h2>
 <label>ファイル名</label>
@@ -342,6 +348,92 @@ $("openPdf").addEventListener("change",async ev=>{
   draw();save();
   msg("読み込みました。修正して「PDFを作成」で再出力できます。");
  }catch(e){msg("読み込みに失敗しました："+e.message);}
+});
+
+/* ---------- 現場フォルダD&D ---------- */
+function parseFolderInfo(folderName,names){
+ const out={};const filled=[];
+ const all=[folderName].concat(names||[]);
+ let rest=(folderName||"").trim();
+ // 日付: 2026.12.23 / 20261223 / 12.23 / 12-23 等（先頭）
+ let m=rest.match(/^(20\d{2})[.\-_年](\d{1,2})[.\-_月](\d{1,2})日?\s*/);
+ if(m){out.date=m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");rest=rest.slice(m[0].length);}
+ else if((m=rest.match(/^(20\d{2})(\d{2})(\d{2})\s*/))){
+  out.date=m[1]+"-"+m[2]+"-"+m[3];rest=rest.slice(m[0].length);
+ }else if((m=rest.match(/^(\d{1,2})[.\-](\d{1,2})\s*/))){
+  const now=new Date();let y=now.getFullYear();
+  const cand=new Date(y,Number(m[1])-1,Number(m[2]));
+  if(cand>new Date(now.getFullYear(),now.getMonth(),now.getDate()+31))y--;
+  out.date=y+"-"+m[1].padStart(2,"0")+"-"+m[2].padStart(2,"0");rest=rest.slice(m[0].length);
+ }
+ if(out.date)filled.push("日付");
+ rest=rest.trim();
+ // 住所（市区町村まで）と工事名
+ const koujiSuffix=/(新築工事|増築工事|改築工事|解体工事|新築計画|建築工事|造成工事|様邸|共同住宅|集合住宅|事務所|店舗|倉庫|工場|住宅|邸|工事|計画)/;
+ if(rest){
+  const sp=rest.split(/[\s　]+/).filter(Boolean);
+  if(sp.length>=2&&/[市区町村郡]/.test(sp[0])&&!koujiSuffix.test(sp[0])){
+   out.address=sp[0];out.kouji=sp.slice(1).join("　");
+  }else{
+   const mm=rest.match(/^(.+?[市区町村郡])(.+)$/);
+   if(mm&&koujiSuffix.test(mm[2])&&mm[1].length<=12){out.address=mm[1];out.kouji=mm[2].trim();}
+   else out.kouji=rest;
+  }
+  if(out.address)filled.push("住所");
+  if(out.kouji)filled.push("工事名");
+ }
+ // ファイル名・サブフォルダ名から（明示されているものだけ）
+ const joined=all.join("\n");
+ const comp=joined.match(/([^\s　\/\\]{2,24}?(?:エンジニアリング|試錐工業所|建設|工務店|ハウス|ホーム|不動産|設計|開発|興業|工業|株式会社|（株）|\(株\))(?:株式会社|（株）|\(株\))?)/);
+ if(comp&&!/業務日報|地盤調査/.test(comp[1])){out.motouke=comp[1];filled.push("元請");}
+ let pm=joined.match(/(\d{1,3})\s*(?:P|Ｐ|ポイント|測点)/i)||joined.match(/(?:ポイント|測点)\s*(\d{1,3})/);
+ if(pm){out.reqPoints=pm[1];out.execPoints=pm[1];filled.push("ポイント数");}
+ if(/HABあり/i.test(joined)){out.biko="HABあり";filled.push("備考");}
+ else if(/HABなし/i.test(joined)){out.biko="HABなし";filled.push("備考");}
+ if(/ボーリング/.test(joined)&&!/SWS/i.test(joined)){out.koushu="地盤調査（ボーリング）";filled.push("工種");}
+ return {out,filled};
+}
+function applyFolderInfo(folderName,names){
+ const {out,filled}=parseFolderInfo(folderName,names);
+ if(!filled.length){msg("フォルダ名・ファイル名から分かる情報がありませんでした。手入力してください。");return;}
+ for(const k in out)$("f_"+k).value=out[k];
+ nameTouched=false;refresh();
+ msg("自動入力しました："+filled.join("、")+"（ファイル"+(names?names.length:0)+"件を確認）。違うところは直してください。");
+}
+async function collectEntryNames(entry,names,depth){
+ if(!entry||depth>3||names.length>=500)return;
+ if(entry.isFile){names.push(entry.name);return;}
+ if(entry.isDirectory){
+  names.push(entry.name);
+  const reader=entry.createReader();
+  let batch;
+  do{
+   batch=await new Promise(res=>reader.readEntries(res,()=>res([])));
+   for(const e of batch)await collectEntryNames(e,names,depth+1);
+  }while(batch.length);
+ }
+}
+const dz=$("dropZone");
+["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.style.background="#dbe4f0";}));
+["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.style.background="#f4f7fb";}));
+dz.addEventListener("drop",async e=>{
+ const items=e.dataTransfer.items;let entry=null;
+ for(const it of items){if(it.kind==="file"){entry=it.webkitGetAsEntry&&it.webkitGetAsEntry();if(entry)break;}}
+ if(entry&&entry.isDirectory){
+  const names=[];await collectEntryNames(entry,names,0);
+  applyFolderInfo(entry.name,names.slice(1));
+ }else if(e.dataTransfer.files.length){
+  const names=[...e.dataTransfer.files].map(f=>f.name);
+  applyFolderInfo("",names);
+ }else msg("フォルダを読み取れませんでした。「フォルダを選ぶ」から試してください。");
+});
+$("pickFolderBtn").onclick=()=>$("pickFolder").click();
+$("pickFolder").addEventListener("change",ev=>{
+ const files=[...ev.target.files];ev.target.value="";
+ if(!files.length)return;
+ const rel=files[0].webkitRelativePath||"";
+ const folder=rel.split("/")[0]||"";
+ applyFolderInfo(folder,files.map(f=>f.webkitRelativePath||f.name));
 });
 /* ---------- 初期化 ---------- */
 (function init(){
