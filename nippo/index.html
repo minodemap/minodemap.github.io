@@ -33,15 +33,15 @@ canvas{width:100%;height:auto;border:1px solid #b9c4d4;background:#fff}
 <header>
 <img src="../tools/icon.svg" alt="MINODE" onerror="this.style.display='none'">
 <div><h1>業務日報作成</h1><p>㈱みので建設 — 入力してPDFを出力。出力したPDFは「開く」から読み込むと再編集できます</p></div>
-<span class="ver">2027-01-01版16</span>
+<span class="ver">2027-01-01版17</span>
 </header>
 <main>
 <div id="form"></div>
 <div>
 <div class="card" id="dropCard">
 <h2>現場フォルダをドロップ</h2>
-<div id="dropZone" style="border:2px dashed #16294d;border-radius:10px;padding:22px 12px;text-align:center;color:#16294d;font-weight:700;background:#f4f7fb">ここに現場フォルダをドラッグ＆ドロップ<br><span style="font-size:12px;font-weight:400;color:#44536b">フォルダ名・ファイル名から分かる情報だけ自動入力します</span></div>
-<div class="btns" style="margin-top:10px"><button class="sub" id="pickFolderBtn">フォルダを選ぶ</button>
+<div id="dropZone" style="border:2px dashed #16294d;border-radius:10px;padding:22px 12px;text-align:center;color:#16294d;font-weight:700;background:#f4f7fb">ここに現場フォルダをドラッグ＆ドロップ<br><span style="font-size:12px;font-weight:400;color:#44536b">「物件情報.txt」があれば最優先で読みます。無ければフォルダ名・ファイル名・中の資料から分かる情報だけ自動入力します</span></div>
+<div class="btns" style="margin-top:10px"><button class="sub" id="pickFolderBtn">フォルダを選ぶ</button><button class="sub" id="bukkenTemplateBtn">物件情報.txt 雛形</button>
 <input type="file" id="pickFolder" webkitdirectory hidden></div>
 </div>
 <div class="card">
@@ -559,6 +559,181 @@ $("openPdf").addEventListener("change",async ev=>{
 });
 
 /* ---------- 現場フォルダD&D ---------- */
+
+/* 住所らしい文字列を取り出す（明示されているものだけ） */
+function extractAddressFromText(text){
+ if(!text)return "";
+ const addrRe=/(?:[^\s　、。（(]{2,3}[都道府県])?[^\s　、。（(]{1,8}?[市区町村](?:[^\s　、。（(]{1,12}?(?:[0-9０-９]+丁目|[0-9０-９]+番地?|[0-9０-９]+号|町|村)(?:[0-9０-９]+(?:[-－][0-9０-９]+)*)?)?/g;
+ const cands=[];
+ // 「調査地」「所在地」等のラベルの直後を最優先
+ const labelRe=/(?:調査地|所在地|現場住所|工事場所|調査場所|住所)[\s　:：]*([^\n\r]{4,80})/g;
+ let lm;
+ while((lm=labelRe.exec(text))){
+  const seg=lm[1].split(/[\s　]{2,}|工事名|物件名|元請|担当/)[0];
+  const ms=seg.match(addrRe);
+  if(ms)for(const c of ms)cands.push({a:c.replace(/[\s　]+/g,""),score:100+c.length});
+ }
+ const all=text.match(addrRe);
+ if(all)for(const c of all){
+  const a=c.replace(/[\s　]+/g,"");
+  // 町名・丁目等まで含むものだけ候補にする（市区町村だけは弱い）
+  if(/(丁目|番地|号|町|村)/.test(a))cands.push({a,score:a.length});
+ }
+ cands.sort((x,y)=>y.score-x.score);
+ return cands.length?cands[0].a:"";
+}
+async function inflateBytes(bytes,format){
+ try{
+  const ds=new DecompressionStream(format);
+  const stream=new Blob([bytes]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+ }catch(e){return null;}
+}
+function decodeTextBytes(bytes){
+ // UTF-16BE（BOM or ヌル多め）／UTF-8／Shift_JIS の順に試す
+ let nul=0;for(let i=1;i<Math.min(bytes.length,200);i+=2)if(bytes[i]===0)nul++;
+ try{
+  if((bytes[0]===0xFE&&bytes[1]===0xFF)||nul>10)return new TextDecoder("utf-16be").decode(bytes);
+  return new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+ }catch(e){
+  try{return new TextDecoder("shift-jis").decode(bytes);}catch(e2){return "";}
+ }
+}
+async function pdfExtractText(file){
+ const buf=new Uint8Array(await file.arrayBuffer());
+ const raw=new TextDecoder("latin1").decode(buf);
+ let out="";
+ const re=/stream\r?\n([\s\S]*?)\r?\nendstream/g;let m,count=0;
+ while((m=re.exec(raw))&&count<60){
+  count++;
+  const start=m.index+m[0].indexOf(m[1]);
+  const bytes=buf.slice(start,start+m[1].length);
+  const inf=await inflateBytes(bytes,"deflate")||await inflateBytes(bytes,"deflate-raw");
+  const content=inf?new TextDecoder("latin1").decode(inf):m[1];
+  // 文字列リテラル (…) と16進 <…> を拾う
+  const sre=/\((?:\\.|[^()\\])*\)|<([0-9A-Fa-f\s]{4,})>/g;let sm;
+  while((sm=sre.exec(content))){
+   if(sm[1]){
+    const hex=sm[1].replace(/\s+/g,"");
+    const b=new Uint8Array(hex.length/2);
+    for(let i=0;i<b.length;i++)b[i]=parseInt(hex.substr(i*2,2),16);
+    out+=decodeTextBytes(b)+" ";
+   }else{
+    const inner=sm[0].slice(1,-1).replace(/\\([()\\])/g,"$1");
+    const b=new Uint8Array(inner.length);
+    for(let i=0;i<inner.length;i++)b[i]=inner.charCodeAt(i)&0xff;
+    out+=decodeTextBytes(b)+" ";
+   }
+  }
+  out+="\n";
+ }
+ return out;
+}
+async function xlsxExtractText(file){
+ const buf=new Uint8Array(await file.arrayBuffer());
+ const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
+ let out="",pos=0,guard=0;
+ while(pos+30<=buf.length&&guard++<200){
+  if(dv.getUint32(pos,true)!==0x04034b50)break;
+  const method=dv.getUint16(pos+8,true);
+  const csize=dv.getUint32(pos+18,true);
+  const nlen=dv.getUint16(pos+26,true),elen=dv.getUint16(pos+28,true);
+  const name=new TextDecoder().decode(buf.slice(pos+30,pos+30+nlen));
+  const dataStart=pos+30+nlen+elen;
+  if(/sharedStrings\.xml$/.test(name)||/worksheets\/sheet\d+\.xml$/.test(name)||/word\/document\.xml$/.test(name)){
+   let data=buf.slice(dataStart,dataStart+csize);
+   if(method===8)data=await inflateBytes(data,"deflate-raw")||data;
+   out+=decodeTextBytes(data).replace(/<[^>]+>/g," ")+"\n";
+  }
+  if(!csize&&method!==0)break;
+  pos=dataStart+csize;
+ }
+ return out;
+}
+/* フォルダ内の資料（PDF・Excel・テキスト）から住所を探す */
+async function scanFilesForAddress(files){
+ if(!files||!files.length)return "";
+ const targets=files.filter(f=>/\.(pdf|xlsx|docx|txt|csv)$/i.test(f.name)&&f.size>0&&f.size<30*1024*1024).slice(0,12);
+ let best="";
+ for(const f of targets){
+  try{
+   let text="";
+   if(/\.pdf$/i.test(f.name))text=await pdfExtractText(f);
+   else if(/\.xlsx$/i.test(f.name))text=await xlsxExtractText(f);
+   else text=decodeTextBytes(new Uint8Array(await f.arrayBuffer()));
+   const a=extractAddressFromText(text);
+   if(a&&a.length>best.length)best=a;
+  }catch(e){}
+ }
+ return best;
+}
+
+/* 「物件情報」ファイル（.txt優先）から項目を読む */
+const BUKKEN_LABELS=[
+ ["kouji",["工事名","物件名","現場名","件名"]],
+ ["address",["住所","所在地","調査地","現場住所","工事場所","調査場所"]],
+ ["motouke",["元請","元請け","発注者","依頼者"]],
+ ["tantou",["担当者","担当"]],
+ ["tachiai",["立会者","立会"]],
+ ["koushu",["工種","調査種別","種別"]],
+ ["date",["日付","調査日","実施日","作業日"]],
+ ["dateEnd",["終了日"]],
+ ["workDays",["稼働日"]],
+ ["leader",["職長"]],
+ ["reqPoints",["依頼ポイント数","依頼ポイント","依頼P"]],
+ ["execPoints",["実施ポイント数","実施ポイント","実施P"]],
+ ["addPoints",["追加ポイント数","追加ポイント"]],
+ ["hatsuriPoints",["ハツリ"]],
+ ["machine",["使用機械","機械"]],
+ ["vehicle",["車両"]],
+ ["biko",["備考","メモ","特記"]]
+];
+function parseBukkenText(text){
+ const out={};
+ if(!text)return out;
+ const lines=text.split(/\r?\n/);
+ for(const line of lines){
+  const m=line.match(/^\s*([^:：,，\t]{2,12})\s*[:：,，\t]\s*(.+?)\s*$/);
+  if(!m)continue;
+  const label=m[1].replace(/[\s　]/g,""),value=m[2].trim();
+  if(!value)continue;
+  for(const [id,labels] of BUKKEN_LABELS){
+   if(labels.includes(label)&&!out[id]){out[id]=value;break;}
+  }
+ }
+ // 日付を yyyy-mm-dd に寄せる
+ for(const id of ["date","dateEnd"]){
+  if(out[id]){
+   const dm=out[id].match(/(20\d{2})[.\-/年](\d{1,2})[.\-/月](\d{1,2})/);
+   if(dm)out[id]=dm[1]+"-"+dm[2].padStart(2,"0")+"-"+dm[3].padStart(2,"0");
+   else delete out[id];
+  }
+ }
+ for(const id of ["reqPoints","execPoints","addPoints","hatsuriPoints","workDays"]){
+  if(out[id]){const n=out[id].match(/\d+/);if(n)out[id]=n[0];else delete out[id];}
+ }
+ if(!out.address){const a=extractAddressFromText(text);if(a)out.address=a;}
+ return out;
+}
+async function readBukkenInfo(files){
+ if(!files||!files.length)return null;
+ const cands=files.filter(f=>/物件情報/.test(f.name));
+ if(!cands.length)return null;
+ // .txt を最優先、次に csv / xlsx / docx / pdf
+ const rank=f=>/\.txt$/i.test(f.name)?0:/\.csv$/i.test(f.name)?1:/\.xlsx$/i.test(f.name)?2:/\.docx$/i.test(f.name)?3:/\.pdf$/i.test(f.name)?4:5;
+ cands.sort((a,b)=>rank(a)-rank(b));
+ for(const f of cands){
+  try{
+   let text="";
+   if(/\.pdf$/i.test(f.name))text=await pdfExtractText(f);
+   else if(/\.xlsx$/i.test(f.name)||/\.docx$/i.test(f.name))text=await xlsxExtractText(f);
+   else text=decodeTextBytes(new Uint8Array(await f.arrayBuffer()));
+   const out=parseBukkenText(text);
+   if(Object.keys(out).length)return out;
+  }catch(e){}
+ }
+ return null;
+}
 function parseFolderInfo(folderName,names){
  const out={};const filled=[];
  const all=[folderName].concat(names||[]);
@@ -576,20 +751,33 @@ function parseFolderInfo(folderName,names){
  }
  if(out.date)filled.push("日付");
  rest=rest.trim();
- // 住所（市区町村まで）と工事名
+ // 住所（町名・丁目・番地まで）と工事名
  const koujiSuffix=/(新築工事|増築工事|改築工事|解体工事|新築計画|建築工事|造成工事|様邸|共同住宅|集合住宅|事務所|店舗|倉庫|工場|住宅|邸|工事|計画)/;
  if(rest){
   const sp=rest.split(/[\s　]+/).filter(Boolean);
   if(sp.length>=2&&/[市区町村郡]/.test(sp[0])&&!koujiSuffix.test(sp[0])){
-   out.address=sp[0];out.kouji=sp.slice(1).join("　");
+   // 住所の続き（町名・丁目・番地等）のトークンも住所に含める
+   let ai=1;
+   while(ai<sp.length-1){
+    const t=sp[ai];
+    if(koujiSuffix.test(t))break;
+    const isAddrPart=/(丁目|番地|番|号|町|村|字)$/.test(t)||/^[0-9０-９]/.test(t)||/(丁目|番地)/.test(t);
+    const isTownName=ai===1&&t.length<=7&&koujiSuffix.test(sp.slice(ai+1).join("　"));
+    if(isAddrPart||isTownName)ai++;else break;
+   }
+   out.address=sp.slice(0,ai).join("");out.kouji=sp.slice(ai).join("　");
   }else{
-   const mm=rest.match(/^(.+?[市区町村郡])(.+)$/);
-   if(mm&&koujiSuffix.test(mm[2])&&mm[1].length<=12){out.address=mm[1];out.kouji=mm[2].trim();}
+   // 空白なし：市区町村の後ろの町名・丁目・番地まで住所に含める
+   const mm=rest.match(/^(.+?[市区町村郡](?:[^\s　]{1,10}?(?:[0-9０-９]+丁目|[0-9０-９]+番地?|[0-9０-９]+号|町|村)(?:[0-9０-９]+(?:[-－][0-9０-９]+)*)?)?)(.+)$/);
+   if(mm&&koujiSuffix.test(mm[2])&&mm[1].length<=20){out.address=mm[1];out.kouji=mm[2].trim();}
    else out.kouji=rest;
   }
   if(out.address)filled.push("住所");
   if(out.kouji)filled.push("工事名");
  }
+ // ファイル名の中に住所があれば、長い方（最後まで出ている方）を優先
+ const nameAddr=extractAddressFromText((names||[]).join("\n"));
+ if(nameAddr&&(!out.address||nameAddr.length>out.address.length)){out.address=nameAddr;if(!filled.includes("住所"))filled.push("住所");}
  // ファイル名・サブフォルダ名から（明示されているものだけ）
  const joined=all.join("\n");
  const listed=MOTOUKE_LIST.find(name=>joined.includes(name));
@@ -606,23 +794,47 @@ function parseFolderInfo(folderName,names){
  if(/ボーリング/.test(joined)&&!/SWS/i.test(joined)){out.koushu="地盤調査（ボーリング）";filled.push("工種");}
  return {out,filled};
 }
-function applyFolderInfo(folderName,names){
+async function applyFolderInfo(folderName,names,files){
  const {out,filled}=parseFolderInfo(folderName,names);
+ // 「物件情報.txt」があれば最優先
+ let bukken=null;
+ try{bukken=await readBukkenInfo(files);}catch(e){}
+ if(bukken){
+  const labelOf={kouji:"工事名",address:"住所",motouke:"元請",tantou:"担当者",tachiai:"立会者",koushu:"工種",date:"日付",dateEnd:"終了日",workDays:"稼働日",leader:"職長",reqPoints:"依頼ポイント数",execPoints:"実施ポイント数",addPoints:"追加ポイント数",hatsuriPoints:"ハツリ",machine:"使用機械",vehicle:"車両",biko:"備考"};
+  for(const k in bukken){
+   out[k]=bukken[k];
+   const lab=(labelOf[k]||k)+"（物件情報）";
+   if(!filled.some(x=>x.startsWith(labelOf[k]||k)))filled.push(lab);
+   else{const i=filled.findIndex(x=>x.startsWith(labelOf[k]||k));filled[i]=lab;}
+  }
+ }
+ // 中の資料に住所があれば補完（物件情報の住所は上書きしない）
+ try{
+  const docAddr=bukken&&bukken.address?"":await scanFilesForAddress(files);
+  if(docAddr&&(!out.address||docAddr.length>=out.address.length)){
+   out.address=docAddr;
+   const i=filled.indexOf("住所");if(i>=0)filled[i]="住所（資料）";else filled.push("住所（資料）");
+  }
+ }catch(e){}
  if(!filled.length){msg("フォルダ名・ファイル名から分かる情報がありませんでした。手入力してください。");return;}
  for(const k in out)$("f_"+k).value=out[k];
  nameTouched=false;refresh();
  msg("自動入力しました："+filled.join("、")+"（ファイル"+(names?names.length:0)+"件を確認）。違うところは直してください。");
 }
-async function collectEntryNames(entry,names,depth){
+async function collectEntryNames(entry,names,depth,files){
  if(!entry||depth>3||names.length>=500)return;
- if(entry.isFile){names.push(entry.name);return;}
+ if(entry.isFile){names.push(entry.name);
+  if(files&&files.length<200&&/\.(pdf|xlsx|docx|txt|csv)$/i.test(entry.name)){
+   try{const f=await new Promise(res=>entry.file(res,()=>res(null)));if(f)files.push(f);}catch(e){}
+  }
+  return;}
  if(entry.isDirectory){
   names.push(entry.name);
   const reader=entry.createReader();
   let batch;
   do{
    batch=await new Promise(res=>reader.readEntries(res,()=>res([])));
-   for(const e of batch)await collectEntryNames(e,names,depth+1);
+   for(const e of batch)await collectEntryNames(e,names,depth+1,files);
   }while(batch.length);
  }
 }
@@ -633,11 +845,11 @@ dz.addEventListener("drop",async e=>{
  const items=e.dataTransfer.items;let entry=null;
  for(const it of items){if(it.kind==="file"){entry=it.webkitGetAsEntry&&it.webkitGetAsEntry();if(entry)break;}}
  if(entry&&entry.isDirectory){
-  const names=[];await collectEntryNames(entry,names,0);
-  applyFolderInfo(entry.name,names.slice(1));
+  const names=[],files=[];await collectEntryNames(entry,names,0,files);
+  await applyFolderInfo(entry.name,names.slice(1),files);
  }else if(e.dataTransfer.files.length){
   const names=[...e.dataTransfer.files].map(f=>f.name);
-  applyFolderInfo("",names);
+  await applyFolderInfo("",names,[...e.dataTransfer.files]);
  }else msg("フォルダを読み取れませんでした。「フォルダを選ぶ」から試してください。");
 });
 $("pickFolderBtn").onclick=()=>$("pickFolder").click();
@@ -646,8 +858,33 @@ $("pickFolder").addEventListener("change",ev=>{
  if(!files.length)return;
  const rel=files[0].webkitRelativePath||"";
  const folder=rel.split("/")[0]||"";
- applyFolderInfo(folder,files.map(f=>f.webkitRelativePath||f.name));
+ applyFolderInfo(folder,files.map(f=>f.webkitRelativePath||f.name),files);
 });
+
+/* 物件情報.txt 雛形ダウンロード */
+const bukkenBtn=$("bukkenTemplateBtn");
+if(bukkenBtn)bukkenBtn.onclick=()=>{
+ const text=[
+ "工事名：",
+ "住所：",
+ "元請：",
+ "担当者：",
+ "立会者：",
+ "工種：地盤調査",
+ "日付：",
+ "依頼ポイント数：5",
+ "実施ポイント数：",
+ "追加ポイント数：",
+ "ハツリ：",
+ "使用機械：",
+ "車両：",
+ "備考：",
+ ""
+ ].join("\r\n");
+ const blob=new Blob(["\ufeff"+text],{type:"text/plain;charset=utf-8"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="物件情報.txt";a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
 /* ---------- 初期化 ---------- */
 (function init(){
  let last=null;
