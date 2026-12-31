@@ -53,8 +53,6 @@ td.soil{cursor:pointer;background:#fffbe6}
 <label>調査名 <input id="m-name" size="24"></label>
 <label>調査住所 <input id="m-addr" size="28"></label>
 <label>調査者 <input id="m-person" size="12"></label>
-<label>緯度 <input id="m-lat" size="12"></label>
-<label>経度 <input id="m-lon" size="12"></label>
 <label>シリアル番号 <input id="m-serial" size="12"></label>
 <label>調査機器 <input id="m-machine" size="12" value="ジオカルテ"></label>
 <label>天候 <input id="m-weather" size="6"></label>
@@ -180,8 +178,8 @@ function render(r,idx){
   return `<div class="edit"><b>測点${+h[4]}</b> <label>標高KBM <input size="8" value="${esc(r.kbm||'')}" oninput="results[${idx}].kbm=this.value;redrawKeep()"></label> <label>水位 GL- <input size="6" value="${esc(r.water||'')}" oninput="results[${idx}].water=this.value;redrawKeep()"> m</label></div><div class="page"><div class="pagehead"><div class="mark"></div><h2>スクリューウエイト貫入試験結果</h2><span class="pno">P ${+h[4]}</span></div><table style="margin-bottom:4px"><colgroup><col style="width:34%"><col style="width:26%"><col style="width:20%"><col style="width:20%"></colgroup>
 <tr><td class="sub" style="text-align:left">試験コード ${code}</td><td class="sub" style="text-align:left">調査名 ${esc(metaVal('m-name'))}</td><td class="sub">測点番号 ${+h[4]}</td><td class="sub">試験深度 ${(r.finalDepth/100).toFixed(2)}ｍ</td></tr>
 <tr><td class="sub" style="text-align:left">調査住所 ${esc(metaVal('m-addr'))}</td><td class="sub" style="text-align:left">調査者 ${esc(metaVal('m-person'))}</td><td class="sub">標高 KBM ${esc(r.kbm||'')}</td><td class="sub">水位 GL-${esc(r.water||'')}ｍ</td></tr>
-<tr><td class="sub" style="text-align:left">${date}</td><td class="sub" style="text-align:left">緯度 ${esc(metaVal('m-lat'))}</td><td class="sub">経度 ${esc(metaVal('m-lon'))}</td><td class="sub">天候 ${esc(metaVal('m-weather'))}</td></tr>
-<tr><td class="sub" style="text-align:left">シリアル番号 ${esc(metaVal('m-serial'))}</td><td class="sub" style="text-align:left">調査機器 ${esc(metaVal('m-machine'))}</td><td class="sub" colspan="2"></td></tr></table>
+<tr><td class="sub" style="text-align:left">${date}</td><td class="sub" style="text-align:left">シリアル番号 ${esc(metaVal('m-serial'))}</td><td class="sub">調査機器 ${esc(metaVal('m-machine'))}</td><td class="sub">天候 ${esc(metaVal('m-weather'))}</td></tr>
+</table>
 <span class="mode">MODE ${r.mode}</span>
 <table><colgroup><col style="width:7%"><col style="width:6%"><col style="width:6%"><col style="width:8%"><col style="width:8%"><col style="width:7%"><col style="width:8%"><col style="width:13%"><col style="width:7%"><col style="width:8%"><col style="width:22%"></colgroup><tr><th>貫入深さ<br>D<br>[m]</th><th>荷重<br>Wsw<br>(kN)</th><th>荷重<br>Wsw<br>(kgf)</th>
   <th>半回転数<br>Na</th><th>1mあたり<br>半回転数<br>Nsw</th><th>土質</th><th>換算Ｎ値</th><th>観察</th><th class="qacell">換算<br>qa</th><th class="colcell">推定<br>柱状図</th>
