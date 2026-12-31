@@ -81,7 +81,7 @@ function parseGTD(text,name){
       oc[c]=oc[c]||{d:0,first:i};oc[c].d+=s.end-s.start;});
     let code=Object.keys(oc).sort((a,b)=>oc[b].d-oc[a].d||oc[a].first-oc[b].first)[0]||'J99';
     if(blows>0)code='D'+String(blows).padStart(2,'0');
-    const sc={};sel.forEach((s,i)=>{const soil=(s.code==='P02'||s.code==='P03')?'砂質土':'粘性土';
+    const sc={};sel.forEach((s,i)=>{const soil=(s.code==='P02'||s.code==='P03'||s.code==='P05')?'砂質土':'粘性土';
       sc[soil]=sc[soil]||{d:0,first:i};sc[soil].d+=s.end-s.start;});
     const soil=Object.keys(sc).sort((a,b)=>sc[b].d-sc[a].d||sc[a].first-sc[b].first)[0]||'粘性土';
     const nsw=isSelf?0:Math.floor(na*100/(d-prev));
