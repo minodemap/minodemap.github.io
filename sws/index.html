@@ -202,7 +202,7 @@ function renderPage(r,idx,start){
     const bx=row.isSelf?0:18, bw=row.isSelf?row.load*0.18:Math.min(row.nsw*0.335,82);
     const bar=`<svg width="100%" height="16" viewBox="0 0 100 16" preserveAspectRatio="none" style="display:block"><defs><pattern id="h${i}" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="2" fill="#ccc"/><rect width="1" height="2" fill="#555"/></pattern></defs>${Array.from({length:19},(_,k)=>`<line x1="${(k+1)*5}" y1="0" x2="${(k+1)*5}" y2="16" stroke="#999" stroke-width="0.2" stroke-dasharray="1 1"/>`).join('')}<line x1="18" y1="0" x2="18" y2="16" stroke="#000" stroke-width="0.4"/><rect x="${bx}" y="1" width="${bw}" height="14" fill="url(#h${i})" stroke="#333" stroke-width="0.3"/></svg>`;
     trs+=`<tr><td>${(row.depth/100).toFixed(2)}</td><td>${(row.load/100).toFixed(2)}</td>
-    <td>${row.load}</td><td>${row.isSelf?'自沈':row.na}</td><td>${row.nsw}</td>
+    <td>${row.load}</td><td>${row.isSelf?'自沈':row.na}</td><td>${Math.min(row.nsw,150)}</td>
     <td class="soil${row.auto?' auto':''}" data-p="${idx}" data-i="${i}" title="クリック:粘性土→砂質土→礫質土 / 右クリック:盛土切替 / ドラッグ:範囲選択">${row.soil}</td><td>${row.nval.toFixed(1)}</td><td class="obs" data-p="${idx}" data-i="${i}" title="クリックで観察切替">${obs}</td>
     <td class="qacell">${(row.qa||0).toFixed(1)}</td>${j===0?`<td class="colcell" rowspan="${totalRows}">${colOverlay({rows:chunk},totalRows)}</td>`:''}${j===0?`<td class="graph" rowspan="${totalRows}">${graphOverlay({rows:chunk},totalRows)}</td>`:''}</tr>`;
   }
