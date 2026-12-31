@@ -22,7 +22,7 @@ th{font-size:10px;white-space:normal}td,th{border:1px solid #000;padding:2px 1px
 .title{font-size:16px;padding:6px}
 td.colcell{padding:0;overflow:hidden;position:relative}
 td.graph{padding:0;position:relative}
-.page tr{height:19px}.page.dense tr{height:12px}.page.dense td{font-size:9px;padding:0 1px}
+.page tr{height:19px}.page.dense tr{height:12px}.page.dense td{font-size:9px;padding:0 1px}.page.xdense tr{height:7px}.page.xdense td{font-size:6px;padding:0}
 .page td{padding-top:1px;padding-bottom:1px}
 td.obs{font-size:10px;white-space:normal;word-break:break-all}
 .pagehead{display:flex;align-items:center;gap:14px;border-bottom:3px solid #123a7a;padding:4px 2px 8px;margin-bottom:6px}
@@ -203,7 +203,7 @@ function render(r,idx){
     <td class="qacell">${(row.qa||0).toFixed(1)}</td>${i===0?`<td class="colcell" rowspan="${totalRows}">${colOverlay(r,totalRows)}</td>`:''}${i===0?`<td class="graph" rowspan="${totalRows}">${graphOverlay(r,totalRows)}</td>`:''}</tr>`;
   }
   const opts=r.rows.map(row=>`<option value="${row.depth}">${(row.depth/100).toFixed(2)}m</option>`).join('');
-  return `<div class="page ${r.rows.length>40?'dense':''}"><div class="pagehead"><div class="mark"></div><h2>スクリューウエイト貫入試験結果</h2><span class="pno">P ${+h[4]}</span></div><table style="margin-bottom:4px"><colgroup><col style="width:24%"><col style="width:20%"><col style="width:18%"><col style="width:23%"><col style="width:15%"></colgroup>
+  return `<div class="page ${r.rows.length>70?'dense xdense':r.rows.length>40?'dense':''}"><div class="pagehead"><div class="mark"></div><h2>スクリューウエイト貫入試験結果</h2><span class="pno">P ${+h[4]}</span></div><table style="margin-bottom:4px"><colgroup><col style="width:24%"><col style="width:20%"><col style="width:18%"><col style="width:23%"><col style="width:15%"></colgroup>
 <tr><td class="sub" style="text-align:left">試験コード ${code}</td><td class="sub" style="text-align:left" colspan="2">物件名 ${esc(metaVal('m-name'))}</td><td class="sub">測点No. ${+h[4]}</td><td class="sub">試験深度 ${(r.finalDepth/100).toFixed(2)}ｍ</td></tr>
 <tr><td class="sub" style="text-align:left" colspan="3">調査位置 ${esc(metaVal('m-addr'))}</td><td class="sub">標高 ${esc(r.kbmType||'KBM')} ${esc(r.kbm||'')}</td><td class="sub">水位 GL-${esc(r.water||'')}ｍ</td></tr>
 <tr><td class="sub" style="text-align:left" colspan="2">調査日時 ${date}</td><td class="sub" style="text-align:left">調査者 ${esc(metaVal('m-person'))}</td><td class="sub" style="white-space:nowrap">調査機器 <span contenteditable="true" onblur="document.getElementById('m-machine').value=this.textContent.trim();redraw()">${esc(metaVal('m-machine'))}</span></td><td class="sub">天候 ${esc(metaVal('m-weather'))}</td></tr>
