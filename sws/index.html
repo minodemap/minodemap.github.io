@@ -188,11 +188,15 @@ function render(r,idx){
   const h=r.header;
   const code=`${h[2]} ${h[3]} ${h[4]}`;
   const date=`20${h[5]}年 ${+h[6]}月${+h[7]}日　${h[8]}:${h[9]}～${r.endTime}`;
-  let trs='';
-  const totalRows=Math.max(40,r.rows.length);
-  for(let i=0;i<totalRows;i++){
-    const row=r.rows[i];
-    if(!row){trs+='<tr>'+'<td></td>'.repeat(9)+(i===0?`<td class="colcell" rowspan="${totalRows}">${colOverlay(r,totalRows)}</td>`:'')+(i===0?`<td class="graph" rowspan="${totalRows}">${graphOverlay(r,totalRows)}</td>`:'')+'</tr>';continue;}
+  const pages=[];for(let s0=0;s0<Math.max(1,r.rows.length);s0+=60)pages.push(s0);
+  return pages.map(start=>renderPage(r,idx,start)).join('');
+}
+function renderPage(r,idx,start){
+  const h=r.header;const code=`${h[2]} ${h[3]} ${h[4]}`;const date=`20${h[5]}年 ${+h[6]}月${+h[7]}日　${h[8]}:${h[9]}～${r.endTime}`;
+  let trs='';const chunk=r.rows.slice(start,start+60);const totalRows=Math.max(40,chunk.length);
+  for(let j=0;j<totalRows;j++){const i=start+j;
+    const row=chunk[j];
+    if(!row){trs+='<tr>'+'<td></td>'.repeat(9)+(j===0?`<td class="colcell" rowspan="${totalRows}">${colOverlay({rows:chunk},totalRows)}</td>`:'')+(j===0?`<td class="graph" rowspan="${totalRows}">${graphOverlay({rows:chunk},totalRows)}</td>`:'')+'</tr>';continue;}
     const blowTxt=row.blows>0?`打撃 ${String(row.blows).padStart(2,'0')} 回`:'';const obs=row.obs!==undefined?(row.obs&&blowTxt?blowTxt+' '+row.obs:(row.obs||blowTxt)):(blowTxt||(OBS[row.code]||''));
     // graph: load scale 0-100kg = 0-25% width; Nsw 0-200 = 25-100%
     const bx=row.isSelf?0:18, bw=row.isSelf?row.load*0.18:Math.min(row.nsw*0.335,82);
@@ -200,10 +204,10 @@ function render(r,idx){
     trs+=`<tr><td>${(row.depth/100).toFixed(2)}</td><td>${(row.load/100).toFixed(2)}</td>
     <td>${row.load}</td><td>${row.isSelf?'自沈':row.na}</td><td>${row.nsw}</td>
     <td class="soil" data-p="${idx}" data-i="${i}" title="クリック:粘性土→砂質土→礫質土 / 右クリック:盛土切替 / ドラッグ:範囲選択">${row.soil}</td><td>${row.nval.toFixed(1)}</td><td class="obs" data-p="${idx}" data-i="${i}" title="クリックで観察切替">${obs}</td>
-    <td class="qacell">${(row.qa||0).toFixed(1)}</td>${i===0?`<td class="colcell" rowspan="${totalRows}">${colOverlay(r,totalRows)}</td>`:''}${i===0?`<td class="graph" rowspan="${totalRows}">${graphOverlay(r,totalRows)}</td>`:''}</tr>`;
+    <td class="qacell">${(row.qa||0).toFixed(1)}</td>${j===0?`<td class="colcell" rowspan="${totalRows}">${colOverlay({rows:chunk},totalRows)}</td>`:''}${j===0?`<td class="graph" rowspan="${totalRows}">${graphOverlay({rows:chunk},totalRows)}</td>`:''}</tr>`;
   }
   const opts=r.rows.map(row=>`<option value="${row.depth}">${(row.depth/100).toFixed(2)}m</option>`).join('');
-  return `<div class="page ${r.rows.length>70?'dense xdense':r.rows.length>40?'dense':''}"><div class="pagehead"><div class="mark"></div><h2>スクリューウエイト貫入試験結果</h2><span class="pno">P ${+h[4]}</span></div><table style="margin-bottom:4px"><colgroup><col style="width:24%"><col style="width:20%"><col style="width:18%"><col style="width:23%"><col style="width:15%"></colgroup>
+  return `<div class="page ${chunk.length>40?'dense':''}"><div class="pagehead"><div class="mark"></div><h2>スクリューウエイト貫入試験結果</h2><span class="pno">P ${+h[4]}</span></div><table style="margin-bottom:4px"><colgroup><col style="width:24%"><col style="width:20%"><col style="width:18%"><col style="width:23%"><col style="width:15%"></colgroup>
 <tr><td class="sub" style="text-align:left">試験コード ${code}</td><td class="sub" style="text-align:left" colspan="2">物件名 ${esc(metaVal('m-name'))}</td><td class="sub">測点No. ${+h[4]}</td><td class="sub">試験深度 ${(r.finalDepth/100).toFixed(2)}ｍ</td></tr>
 <tr><td class="sub" style="text-align:left" colspan="3">調査位置 ${esc(metaVal('m-addr'))}</td><td class="sub">標高 ${esc(r.kbmType||'KBM')} ${esc(r.kbm||'')}</td><td class="sub">水位 GL-${esc(r.water||'')}ｍ</td></tr>
 <tr><td class="sub" style="text-align:left" colspan="2">調査日時 ${date}</td><td class="sub" style="text-align:left">調査者 ${esc(metaVal('m-person'))}</td><td class="sub" style="white-space:nowrap">調査機器 <span contenteditable="true" onblur="document.getElementById('m-machine').value=this.textContent.trim();redraw()">${esc(metaVal('m-machine'))}</span></td><td class="sub">天候 ${esc(metaVal('m-weather'))}</td></tr>
