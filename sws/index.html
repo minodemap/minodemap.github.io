@@ -39,7 +39,7 @@ td.soil{cursor:pointer;background:#fffbe6}
 @media print{
  .edit{display:none}
  body{background:#fff}header,#drop,button,#msg,#meta,#floatbar,#levelgrid,label,select{display:none!important}
- main{padding:0}.page.dense{zoom:.82}.page{box-shadow:none;margin:0;width:100%;max-width:100%;min-height:auto;page-break-after:always;padding:10mm;overflow:hidden}table{width:100%;table-layout:fixed}
+ main{padding:0}.page{box-shadow:none;margin:0;width:100%;max-width:100%;min-height:auto;page-break-after:always;padding:10mm;overflow:hidden}table{width:100%;table-layout:fixed}
  @page{size:A4;margin:0}
 }
 .inline{border:none;background:transparent;font:inherit;text-align:center;padding:0} .inline:focus{outline:1px solid #16294d;background:#eef3ff} @media print{.inline{appearance:none;-webkit-appearance:none}}
@@ -188,12 +188,12 @@ function render(r,idx){
   const h=r.header;
   const code=`${h[2]} ${h[3]} ${h[4]}`;
   const date=`20${h[5]}年 ${+h[6]}月${+h[7]}日　${h[8]}:${h[9]}～${r.endTime}`;
-  const pages=[];for(let s0=0;s0<Math.max(1,r.rows.length);s0+=60)pages.push(s0);
+  const pages=[];for(let s0=0;s0<Math.max(1,r.rows.length);s0+=40)pages.push(s0);
   return pages.map(start=>renderPage(r,idx,start)).join('');
 }
 function renderPage(r,idx,start){
   const h=r.header;const code=`${h[2]} ${h[3]} ${h[4]}`;const date=`20${h[5]}年 ${+h[6]}月${+h[7]}日　${h[8]}:${h[9]}～${r.endTime}`;
-  let trs='';const chunk=r.rows.slice(start,start+60);const totalRows=Math.max(40,chunk.length);
+  let trs='';const chunk=r.rows.slice(start,start+40);const totalRows=Math.max(40,chunk.length);
   for(let j=0;j<totalRows;j++){const i=start+j;
     const row=chunk[j];
     if(!row){trs+='<tr>'+'<td></td>'.repeat(9)+(j===0?`<td class="colcell" rowspan="${totalRows}">${colOverlay({rows:chunk},totalRows)}</td>`:'')+(j===0?`<td class="graph" rowspan="${totalRows}">${graphOverlay({rows:chunk},totalRows)}</td>`:'')+'</tr>';continue;}
