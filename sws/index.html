@@ -20,7 +20,7 @@ button:disabled{background:#999}
 table{border-collapse:collapse;width:100%;table-layout:fixed}
 th{font-size:10px;white-space:normal}td,th{border:1px solid #000;padding:2px 1px;font-size:12px;text-align:center;height:16px;white-space:nowrap;overflow:hidden}
 .title{font-size:16px;padding:6px}
-td.colcell{padding:0;overflow:hidden;height:1px}
+td.colcell{padding:0;overflow:hidden;position:relative}
 td.obs{font-size:10px;white-space:normal;word-break:break-all}
 .pagehead{display:flex;align-items:center;gap:14px;border-bottom:3px solid #123a7a;padding:4px 2px 8px;margin-bottom:6px}
 .pagehead .mark{width:44px;height:44px;background:linear-gradient(135deg,#0b2a5b 0 45%,#1a5fb4 45% 70%,#0b2a5b 70%);clip-path:polygon(0 0,100% 0,70% 45%,100% 100%,0 100%,25% 50%)}
@@ -169,7 +169,7 @@ function colOverlay(r,total){
   let a=0;
   while(a<r.rows.length){if(!r.rows[a].soil.includes('盛土')){a++;continue;}let b=a;while(b<r.rows.length-1&&r.rows[b+1].soil.includes('盛土'))b++;
     inner+=`<path d="M0,${(b+1)*16} L20,${a*16} M0,${a*16} L20,${(b+1)*16}" stroke="#555" stroke-width="0.6" fill="none"/>`;a=b+1;}
-  return `<svg width="100%" height="100%" viewBox="0 0 20 ${total*16}" preserveAspectRatio="none" style="display:block">${inner}</svg>`;
+  return `<svg width="100%" height="100%" viewBox="0 0 20 ${total*16}" preserveAspectRatio="none" style="display:block;position:absolute;inset:0">${inner}</svg>`;
 }
 function metaVal(id){const e=document.getElementById(id);return e?e.value:'';}
 function esc(s){return String(s).replace(/[&<>"]/g,'');}
