@@ -147,7 +147,12 @@ document.getElementById('g25').onclick=()=>{
       s+=`${String(row.load).padStart(3,'0')} ${String(row.depth).padStart(4,'0')} ${row.code} ${row.isSelf?'JTN':String(row.na).padStart(3,'0')} ${row.soil} \r\n`;
     s+=`T${r.endTime.replace(':',' ')} \r\n)\r\n`;
     const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([s],{type:'text/plain'}));
+    const sjis={'粘性土':[0x94,0x53,0x90,0xab,0x93,0x79],'砂質土':[0x8d,0xbb,0x8e,0xbf,0x93,0x79]};
+    const bytes=[];let rest=s;
+    while(rest.length){let hit=null;for(const k in sjis)if(rest.startsWith(k))hit=k;
+      if(hit){bytes.push(...sjis[hit]);rest=rest.slice(hit.length);}
+      else{bytes.push(rest.charCodeAt(0)&0xff);rest=rest.slice(1);}}
+    a.href=URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:'text/plain'}));
     a.download=r.name.replace(/\.GTD$/i,'.g25');a.click();
   }
 };
