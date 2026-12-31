@@ -33,7 +33,7 @@ canvas{width:100%;height:auto;border:1px solid #b9c4d4;background:#fff}
 <header>
 <img src="../tools/icon.svg" alt="MINODE" onerror="this.style.display='none'">
 <div><h1>業務日報作成</h1><p>㈱みので建設 — 入力してPDFを出力。出力したPDFは「開く」から読み込むと再編集できます</p></div>
-<span class="ver">2027-01-01版14</span>
+<span class="ver">2027-01-01版15</span>
 </header>
 <main>
 <div id="form"></div>
@@ -225,7 +225,7 @@ function T(x,y,w,h,text,opt){
  const lh=size*1.3;
  let tyPt=(opt.valign==="top"?y+lh/2+2:y+h/2-(lines.length-1)*lh/2)-0.8;
  for(const ln of lines){
-  if(pdfOps)pdfOps.push({t:"x",text:ln,x:txPt,y:tyPt,size:size,align:opt.align||"center",width:ctx.measureText(ln).width/S});
+  if(pdfOps)pdfOps.push({t:"x",text:ln,x:txPt,y:tyPt,size:size,align:opt.align||"center",width:ctx.measureText(ln).width/S,charWidths:[...ln].map(ch=>ctx.measureText(ch).width/S)});
   else ctx.fillText(ln,txPt*S,tyPt*S);
   tyPt+=lh;
  }
@@ -348,7 +348,7 @@ function draw(){
  choiceCell(233.63,515.52,416.25-233.63,39.18,d.enpou);
  C(416.25,515.52,469.98-416.25,39.18,"燃料伝票",{size:9});
  R(469.98,515.52,X1-469.98,19.59);R(469.98,535.11,X1-469.98,19.59);
- T(469.98,515.52,X1-469.98,19.59,(d.fuel==="有"||d.fuelSheets)?"有":"無",{size:9});
+ T(469.98,515.52,X1-469.98,19.59,(d.fuel==="有"||Number(d.fuelSheets)>0)?"有":"無",{size:9});
  T(469.98,535.11,X1-469.98,19.59,"（"+(d.fuelSheets||"")+"）枚",{size:9});
  // 追加請求事項 554.70-593.89
  C(X0,554.70,115.46-X0,39.19,"追加請求事項",{size:9});
@@ -401,11 +401,16 @@ function makePdfBytes(){
    parts.push(op.lw.toFixed(2)+" w "+op.x.toFixed(2)+" "+(PH-op.y-op.h).toFixed(2)+" "+op.w.toFixed(2)+" "+op.h.toFixed(2)+" re S");
   }else{
    const text=op.text.replace(/➡/g,"→");
-   const nat=naturalEm(text)*op.size;
-   const tz=Math.max(30,Math.min(200,op.width/nat*100));
-   const x0=op.align==="left"?op.x:(op.align==="right"?op.x-op.width:op.x-op.width/2);
+   const chars=[...text];
+   const widths=(op.charWidths&&op.charWidths.length===chars.length)?op.charWidths:chars.map(ch=>naturalEm(ch)*op.size);
+   let cx=op.align==="left"?op.x:(op.align==="right"?op.x-op.width:op.x-op.width/2);
    const yBase=PH-(op.y+op.size*0.35);
-   parts.push("BT /F1 "+op.size.toFixed(2)+" Tf 2 Tr "+Math.max(0.15,op.size*0.028).toFixed(2)+" w "+tz.toFixed(1)+" Tz 1 0 0 1 "+x0.toFixed(2)+" "+yBase.toFixed(2)+" Tm <"+pdfTextHex(text)+"> Tj ET");
+   chars.forEach((ch,i)=>{
+    const nat=naturalEm(ch)*op.size;
+    const tz=Math.max(40,Math.min(160,widths[i]/nat*100));
+    parts.push("BT /F1 "+op.size.toFixed(2)+" Tf 2 Tr "+Math.max(0.15,op.size*0.028).toFixed(2)+" w "+tz.toFixed(1)+" Tz 1 0 0 1 "+cx.toFixed(2)+" "+yBase.toFixed(2)+" Tm <"+pdfTextHex(ch)+"> Tj ET");
+    cx+=widths[i];
+   });
   }
  }
  const content=new TextEncoder().encode(parts.join("\n"));
@@ -431,9 +436,10 @@ function makePdfBytes(){
  objs[1]=enc("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
  objs[2]=enc("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.48 842.28] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>");
  objs[3]=concat([enc("<< /Length "+content.length+" >>\nstream\n"),content,enc("\nendstream")]);
- objs[4]=enc("<< /Type /Font /Subtype /Type0 /BaseFont /HeiseiKakuGo-W5 /Encoding /UniJIS-UCS2-H /DescendantFonts [9 0 R] /ToUnicode 10 0 R >>");
+ objs[4]=enc("<< /Type /Font /Subtype /Type0 /BaseFont /HeiseiKakuGo-W5-UniJIS-UCS2-H /Encoding /UniJIS-UCS2-H /DescendantFonts [9 0 R] /ToUnicode 10 0 R >>");
  objs[9]=concat([enc("<< /Length "+cmapBytes.length+" >>\nstream\n"),cmapBytes,enc("\nendstream")]);
- objs[8]=enc("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /HeiseiKakuGo-W5 /CIDSystemInfo << /Registry (Adobe) /Ordering (Japan1) /Supplement 2 >> /DW 1000 >>");
+ objs[8]=enc("<< /Type /Font /Subtype /CIDFontType0 /BaseFont /HeiseiKakuGo-W5 /CIDSystemInfo << /Registry (Adobe) /Ordering (Japan1) /Supplement 2 >> /FontDescriptor 11 0 R /DW 1000 >>");
+ objs[10]=enc("<< /Type /FontDescriptor /FontName /HeiseiKakuGo-W5 /Flags 4 /FontBBox [-92 -250 1010 922] /ItalicAngle 0 /Ascent 752 /Descent -221 /CapHeight 737 /StemV 114 /Style << /Panose <000001000500000000000000> >> >>");
  objs[5]=concat([enc("<< /Type /EmbeddedFile /Params << /Size "+jsonBytes.length+" >> /Length "+jsonBytes.length+" >>\nstream\n"),jsonBytes,enc("\nendstream")]);
  objs[6]=enc("<< /Type /Filespec /F (nippo-data.json) /EF << /F 6 0 R >> >>");
  objs[7]=concat([enc("<< /Length "+marker.length+" >>\nstream\n"),marker,enc("\nendstream")]);
