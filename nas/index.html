@@ -118,7 +118,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--navy)}
 <body>
 <header>
   <button class="hbtn" id="treeBtn" type="button">☰ フォルダ</button>
-  <h1>NASファイラー <span style="font-size:11px;color:#c7d3e6;font-weight:400;white-space:nowrap">2026-12-31版6</span></h1>
+  <h1>NASファイラー <span style="font-size:11px;color:#c7d3e6;font-weight:400;white-space:nowrap">2026-12-31版7</span></h1>
   <span class="sub">会社の共有フォルダ（QuickConnect経由）／同期ではなく、その場で見て操作します</span>
   <span class="sp"></span>
   <span id="accountLabel"></span>
@@ -805,7 +805,7 @@ $("uploadsClose").onclick=()=>$("uploads").classList.remove("on");
 
 // ---- 直リンク ----
 function directLink(path){
-  return "https://minodemap.github.io/nas/?v=6#path="+encodeURIComponent(path);
+  return "https://minodemap.github.io/nas/?v=7#path="+encodeURIComponent(path);
 }
 async function copyDirectLink(path){
   if(!path){ toast("フォルダを開いてからコピーしてください"); return; }
