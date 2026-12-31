@@ -22,7 +22,11 @@ th{font-size:10px;white-space:normal}td,th{border:1px solid #000;padding:2px 1px
 .graph{position:relative;padding:0!important;overflow:hidden;background:
  repeating-linear-gradient(to right,transparent 0,transparent 19px,#bbb 19px,#bbb 20px)}
 .bar{position:absolute;top:2px;bottom:2px;display:block;background-color:#b5b5b5;background-image:repeating-linear-gradient(45deg,#555 0,#555 2px,transparent 2px,transparent 5px);border-right:1px solid #333}
+.edit{background:#fff;border:1px solid #16294d;border-radius:10px;padding:14px;margin:18px auto 0;max-width:190mm}
+.edit select,.edit button{font-size:16px;padding:10px;margin:4px}
+td.soil{cursor:pointer;background:#fffbe6}
 @media print{
+ .edit{display:none}
  body{background:#fff}header,#drop,button,#msg{display:none}
  main{padding:0}.page{box-shadow:none;margin:0;width:auto;min-height:auto;page-break-after:always;padding:6mm}
  @page{size:A4;margin:8mm}
@@ -30,8 +34,8 @@ th{font-size:10px;white-space:normal}td,th{border:1px solid #000;padding:2px 1px
 </style></head><body>
 <header><h1>検証中 SWSデータ出力システム</h1></header>
 <main>
-<div id="drop">GTDファイルをここにドロップ（複数可）<br>またはクリックして選択
-<input type="file" id="file" accept=".GTD,.gtd" multiple hidden></div>
+<div id="drop">GTD / g25ファイルをここにドロップ（複数可）<br>またはクリックして選択
+<input type="file" id="file" accept=".GTD,.gtd,.g25,.G25" multiple hidden></div>
 <button id="print" disabled>印刷 / PDF保存</button>
 <button id="g25" disabled>.g25を保存</button>
 <div id="msg"></div>
@@ -84,6 +88,28 @@ function parseGTD(text,name){
   }
   return{name,header,endTime,mode,finalDepth,rows};
 }
+function recompute(row,prev){
+  const len=row.depth-prev;
+  row.nsw=row.isSelf?0:Math.floor(row.na*100/len);
+  const wkn=row.load/100;
+  row.nval=Math.floor((row.soil==='砂質土'?2*wkn+0.067*row.nsw:3*wkn+0.05*row.nsw)*10)/10;
+}
+function parseG25(text,name){
+  const lines=text.split(/\r?\n/);let header=null,endTime='';const rows=[];
+  for(const line of lines){
+    let m=line.match(/^(\d{3}) (\d{3}) (\d{3}) (\d{4}) (\d{2}) (\d{2}) (\d{2}) (\d{2}) (\d{2}) (\d{2})/);
+    if(m&&!header){header=m.slice(1);continue;}
+    m=line.match(/^T(\d{2}) (\d{2})/);if(m){endTime=m[1]+':'+m[2];continue;}
+    m=line.match(/^(\d{3}) (\d{4}) ([A-Z]\d{2}) (\S+)\s+(\S+)/);
+    if(m){const isSelf=m[4]==='JTN';
+      rows.push({depth:+m[2],load:+m[1],code:m[3],isSelf,na:isSelf?0:+m[4],
+        soil:m[5].includes('砂')?'砂質土':'粘性土',
+        blows:m[3][0]==='D'?+m[3].slice(1):0});}
+  }
+  if(!header||!rows.length)throw new Error(name+': g25として読めません');
+  let prev=0;for(const row of rows){recompute(row,prev);prev=row.depth;}
+  return{name,header,endTime,mode:'03',finalDepth:rows[rows.length-1].depth,rows};
+}
 function esc(s){return String(s).replace(/[&<>"]/g,'');}
 function render(r,idx){
   const h=r.header;
@@ -100,10 +126,16 @@ function render(r,idx){
     const bar=`<svg width="100%" height="16" viewBox="0 0 100 16" preserveAspectRatio="none" style="display:block"><defs><pattern id="h${i}" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="2" fill="#ccc"/><rect width="1" height="2" fill="#555"/></pattern></defs>${Array.from({length:19},(_,k)=>`<line x1="${(k+1)*5}" y1="0" x2="${(k+1)*5}" y2="16" stroke="#999" stroke-width="0.2" stroke-dasharray="1 1"/>`).join('')}<rect x="${bx}" y="1" width="${bw}" height="14" fill="url(#h${i})" stroke="#333" stroke-width="0.3"/></svg>`;
     trs+=`<tr><td>${(row.depth/100).toFixed(2)}</td><td>${(row.load/100).toFixed(2)}</td>
     <td>${row.load}</td><td>${row.isSelf?'自沈':row.na}</td><td>${row.nsw}</td>
-    <td>${row.soil}</td><td>${row.nval.toFixed(1)}</td><td>${obs}</td>
+    <td class="soil" data-p="${idx}" data-i="${i}" title="クリックで土質切替">${row.soil}</td><td>${row.nval.toFixed(1)}</td><td>${obs}</td>
     <td class="graph">${bar}</td></tr>`;
   }
-  return `<div class="page"><span class="mode">MODE ${r.mode}</span>
+  const opts=r.rows.map(row=>`<option value="${row.depth}">${(row.depth/100).toFixed(2)}m</option>`).join('');
+  return `<div class="edit"><b>測点${+h[4]} 土質編集</b>
+  <select id="from${idx}">${opts}</select>〜<select id="to${idx}">${opts}</select>
+  <button onclick="applySoil(${idx},'粘性土')">粘性土にする</button>
+  <button onclick="applySoil(${idx},'砂質土')">砂質土にする</button>
+  <span>表の土質をクリックしても1行ずつ切り替わります</span></div>
+  <div class="page"><span class="mode">MODE ${r.mode}</span>
   <span class="ggraph">G<small>graph</small></span>
   <table><colgroup><col style="width:8%"><col style="width:7%"><col style="width:7%"><col style="width:9%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:11%"><col style="width:32%"></colgroup><tr><td class="title" colspan="8">ジオカルテ　サウンディング試験結果　[25cmまるめ ]</td><td class="title">P ${idx+1}</td></tr>
   <tr><td class="sub" colspan="6">試験コード ${code}</td><td class="sub" colspan="3">最終貫入深さ　${(r.finalDepth/100).toFixed(2)}ｍ</td></tr>
@@ -124,13 +156,32 @@ async function handle(files){
   for(const f of files){
     try{const buf=await f.arrayBuffer();
       const text=new TextDecoder('shift_jis').decode(buf);
-      results.push(parseGTD(text,f.name));msgs.push(f.name+' OK');
+      results.push(/\.g25$/i.test(f.name)?parseG25(text,f.name):parseGTD(text,f.name));msgs.push(f.name+' OK');
     }catch(e){msgs.push(e.message);}
   }
-  document.getElementById('out').innerHTML=results.map(render).join('');
+  redraw();
   document.getElementById('msg').textContent=msgs.join(' / ');
   document.getElementById('print').disabled=!results.length;
   document.getElementById('g25').disabled=!results.length;
+}
+function redraw(){
+  document.getElementById('out').innerHTML=results.map(render).join('');
+  document.querySelectorAll('td.soil').forEach(td=>td.onclick=()=>{
+    const row=results[+td.dataset.p].rows[+td.dataset.i];
+    row.soil=row.soil==='砂質土'?'粘性土':'砂質土';
+    const rows=results[+td.dataset.p].rows;let prev=0;
+    for(const x of rows){recompute(x,prev);prev=x.depth;}
+    redraw();});
+}
+function applySoil(idx,soil){
+  const from=+document.getElementById('from'+idx).value;
+  const to=+document.getElementById('to'+idx).value;
+  const lo=Math.min(from,to),hi=Math.max(from,to);
+  let prev=0;
+  for(const row of results[idx].rows){
+    if(row.depth>=lo&&row.depth<=hi)row.soil=soil;
+    recompute(row,prev);prev=row.depth;}
+  redraw();
 }
 const drop=document.getElementById('drop'),file=document.getElementById('file');
 drop.onclick=()=>file.click();
