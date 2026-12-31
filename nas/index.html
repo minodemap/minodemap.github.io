@@ -118,7 +118,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--navy)}
 <body>
 <header>
   <button class="hbtn" id="treeBtn" type="button">☰ フォルダ</button>
-  <h1>NASファイラー</h1>
+  <h1>NASファイラー <span style="font-size:11px;color:#c7d3e6;font-weight:400;white-space:nowrap">2026-12-31版2</span></h1>
   <span class="sub">会社のSynology（QuickConnect経由）／同期ではなく、その場で見て操作します</span>
   <span class="sp"></span>
   <span id="accountLabel"></span>
@@ -220,6 +220,9 @@ const store = {
 let sid = store.sid, account = store.account;
 let shares = [], items = [], currentPath = null; // null = 共有フォルダ一覧
 let selected = new Set(), clipboard = null, searchResults = null;
+function hashQuery(){ const m=/(?:^#|&)q=([^&]*)/.exec(location.hash||""); if(!m) return ""; try{ return decodeURIComponent(m[1].replace(/\+/g," ")).trim(); }catch(e){ return ""; } }
+let pendingSearch = hashQuery();
+let searchAllShares = false;
 let historyStack = [], historyIdx = -1;
 let sortKey = "name", sortDir = 1, viewMode = store.view;
 let treeChildren = new Map(), treeOpen = new Set();
@@ -319,6 +322,7 @@ async function initAfterLogin(){
     const target = saved && shares.some(s=> saved===s.path || saved.startsWith(s.path+"/")) ? saved : null;
     historyStack=[]; historyIdx=-1;
     await navigate(target, true);
+    if(pendingSearch){ $("searchInput").value=pendingSearch; await doSearch(true); }
   }catch(e){ if(!e.session) toast("読み込めませんでした"); }
   finally{ loading(false); }
 }
@@ -351,7 +355,7 @@ async function navigate(path, replace=false, keepHistory=false){
   finally{ loading(false); }
 }
 async function reload(){
-  if(searchResults){ await doSearch(); return; }
+  if(searchResults){ await doSearch(searchAllShares); return; }
   const p=currentPath;
   loading(true,"読み込み中…");
   try{
@@ -790,13 +794,14 @@ function uploadOne(file,dir,overwrite,onProgress){
 $("uploadsClose").onclick=()=>$("uploads").classList.remove("on");
 
 // ---- 検索 ----
-$("searchBtn").onclick=doSearch;
-$("searchInput").addEventListener("keydown",(e)=>{ if(e.key==="Enter") doSearch(); });
-$("searchClearBtn").onclick=()=>navigate(currentPath);
-async function doSearch(){
+$("searchBtn").onclick=()=>doSearch(false);
+$("searchInput").addEventListener("keydown",(e)=>{ if(e.key==="Enter") doSearch(false); });
+$("searchClearBtn").onclick=()=>{ pendingSearch=""; try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} navigate(currentPath); };
+async function doSearch(allShares){
   const pattern=$("searchInput").value.trim();
   if(!pattern){ toast("検索する名前を入力してください"); return; }
-  const roots=currentPath?[currentPath]:shares.map(s=>s.path);
+  pendingSearch=pattern; searchAllShares=!!allShares;
+  const roots=(allShares||!currentPath)?shares.map(s=>s.path):[currentPath];
   loading(true,"検索中…（フォルダが多いと時間がかかります）");
   try{
     const found=[];
@@ -805,7 +810,7 @@ async function doSearch(){
       if(r.ok) found.push(...(r.data.files||[]).map(normalize));
       else if(r.code) { toast(errText(r)); break; }
     }
-    searchResults=found; selected.clear();
+    searchResults=found; selected.clear(); pendingSearch="";
     $("searchClearBtn").style.display="";
     renderAll();
   }catch(e){ if(!e.session) toast("検索できませんでした"); }
@@ -853,7 +858,13 @@ addEventListener("keydown",(e)=>{
 });
 
 // ---- 起動 ----
+addEventListener("hashchange",async()=>{
+  const q=hashQuery(); if(!q) return;
+  pendingSearch=q; $("searchInput").value=q;
+  if(sid && !$("login").classList.contains("on") && shares.length) await doSearch(true);
+});
 (async function boot(){
+  if(pendingSearch) $("searchInput").value=pendingSearch;
   renderAll();
   if(sid){
     try{ await initAfterLogin(); return; }
