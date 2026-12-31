@@ -358,7 +358,7 @@ document.getElementById('g25').onclick=()=>{
     while(rest.length){let hit=null;for(const k in sjis)if(rest.startsWith(k))hit=k;
       if(hit){bytes.push(...sjis[hit]);rest=rest.slice(hit.length);}
       else{bytes.push(rest.charCodeAt(0)&0xff);rest=rest.slice(1);}}
-    a.href=URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:'text/plain'}));
+    a.href=URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:'application/octet-stream'}));
     a.download=r.name.replace(/\.GTD$/i,'.g25');a.click();
   }
 };
