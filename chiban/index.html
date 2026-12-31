@@ -1,0 +1,133 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>地番→住所変換</title>
+<style>
+body{font-family:sans-serif;margin:0;background:#eef2f7;color:#16233a}
+main{max-width:760px;margin:auto;padding:16px}
+h1{font-size:22px;color:#0b2a5b}
+.card{background:#fff;border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 1px 4px #0002}
+input{width:100%;box-sizing:border-box;font-size:18px;padding:12px;border:1px solid #b9c6da;border-radius:8px}
+button{background:#0b2a5b;color:#fff;border:0;border-radius:8px;padding:12px 20px;font-size:16px;margin-top:10px;width:100%}
+#msg{white-space:pre-wrap;line-height:1.6}
+#map{height:420px;border-radius:12px;overflow:hidden;position:relative;background:#ddd;touch-action:none}
+#map img{position:absolute;width:256px;height:256px}
+.pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);font-size:34px;z-index:5;pointer-events:none}
+.zoom{position:absolute;right:10px;top:10px;z-index:6;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:42px;height:42px;padding:0;margin:0;font-size:20px}
+small{color:#5a6b84;line-height:1.6}
+a{color:#0b4ea2}
+</style></head><body><main>
+<h1>地番→住所変換</h1>
+<div class="card">
+<label>地番を入力してください（例：大阪府箕面市桜井2丁目496）</label>
+<input id="q" placeholder="市区町村・町名・地番" autocomplete="off">
+<button id="go">変換して地図に表示</button>
+<p id="msg">データ読み込み中…</p>
+</div>
+<div class="card"><div id="map"><div class="pin">📍</div><div class="zoom"><button id="zin">＋</button><button id="zout">－</button></div></div>
+<p><small>地図：国土地理院（淡色地図）。地番データは公共座標の筆のみ収録のため、見つからない地番もあります。住所は町・丁目までの表示で、住居表示の号とは異なる場合があります。</small></p>
+<p id="links"></p></div>
+</main>
+<script>
+const CHUNK=41943040;
+let areas=null,center={lat:34.82,lng:135.47},zoom=16;
+const $=id=>document.getElementById(id);
+function norm(s){return s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xfee0)).replace(/[‐－―ー]/g,'-').replace(/[\s　,、]/g,'').replace(/番地?/g,'').replace(/号/g,'');}
+async function loadAreas(){
+ if(areas)return areas;
+ const r=await fetch('data/areas.json'); if(!r.ok)throw new Error('areas.json取得失敗');
+ areas=await r.json(); return areas;
+}
+loadAreas().then(()=>$('msg').textContent='入力して変換ボタンを押してください。対象：大阪・兵庫・京都・奈良・滋賀・和歌山・三重・愛知・岡山・広島')
+ .catch(e=>$('msg').textContent='データ読み込み失敗：'+e.message);
+async function fetchRange(off,len){
+ // global offset -> chunk file(s), Range request (GitHub Pages supports Accept-Ranges)
+ let out=new Uint8Array(len),done=0;
+ while(done<len){
+  const pos=off+done, idx=Math.floor(pos/CHUNK), start=pos%CHUNK, take=Math.min(len-done,CHUNK-start);
+  const r=await fetch(`data/lots-0${idx}.bin`,{headers:{Range:`bytes=${start}-${start+take-1}`}});
+  if(!r.ok&&r.status!==206)throw new Error('地番データ取得失敗');
+  let buf=new Uint8Array(await r.arrayBuffer());
+  if(buf.length>take)buf=buf.slice(start,start+take); // server ignored Range
+  out.set(buf.slice(0,take),done); done+=take;
+ }
+ return out;
+}
+function parseRows(buf,count){
+ const rows=[];let p=0;const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
+ for(let i=0;i<count&&p<buf.length;i++){
+  const l=buf[p++];const lot=new TextDecoder().decode(buf.slice(p,p+l));p+=l;
+  const lat=dv.getFloat32(p,true),lng=dv.getFloat32(p+4,true);p+=8;
+  rows.push({lot,lat,lng});
+ }
+ return rows;
+}
+async function search(){
+ const raw=$('q').value.trim(); if(!raw)return;
+ $('msg').textContent='検索中…'; $('links').innerHTML='';
+ try{
+  const list=await loadAreas();
+  let s=norm(raw);
+  // strip prefecture for matching, remember it
+  const prefs=['大阪府','兵庫県','京都府','奈良県','滋賀県','和歌山県','三重県','愛知県','岡山県','広島県'];
+  let pref=prefs.find(p=>s.startsWith(p))||'';
+  if(pref)s=s.slice(pref.length);
+  // lot number = trailing digits / digits-digits
+  const m=s.match(/^(.*?)(\d+(?:-\d+)*)$/);
+  if(!m)throw new Error('末尾に地番（数字）が見つかりません。例：箕面市桜井2丁目496');
+  const place=m[1],lot=m[2];
+  let cands=list.filter(a=>(!pref||a.pref===pref)&&a.key===place);
+  if(!cands.length)cands=list.filter(a=>(!pref||a.pref===pref)&&a.key.startsWith(place));
+  if(!cands.length)cands=list.filter(a=>(!pref||a.pref===pref)&&place.startsWith(a.key));
+  if(!cands.length)throw new Error('その町名はデータにありません（公共座標の筆のみ収録）。町名・丁目の表記を確認してください。');
+  cands.sort((a,b)=>b.key.length-a.key.length);
+  for(const a of cands.slice(0,8)){
+   // estimate byte length: count * 16 max
+   const buf=await fetchRange(a.off,a.count*18);
+   const rows=parseRows(buf,a.count);
+   const hit=rows.find(r=>r.lot===lot)||rows.find(r=>r.lot.startsWith(lot+'-'));
+   if(hit){
+    center={lat:hit.lat,lng:hit.lng};zoom=17;drawMap();
+    const addr=a.pref+a.area.replace(/_/g,'');
+    $('msg').textContent=`住所（町・丁目まで）：${addr}\n地番：${hit.lot}\n緯度 ${hit.lat.toFixed(6)} / 経度 ${hit.lng.toFixed(6)}`;
+    $('links').innerHTML=`<a target="_blank" href="https://www.google.com/maps?q=${hit.lat},${hit.lng}">Googleマップで開く</a>`;
+    // reverse geocode (GSI) for residential address, best effort
+    try{
+     const g=await (await fetch(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=${hit.lat}&lon=${hit.lng}`)).json();
+     if(g&&g.results&&g.results.lv01Nm)$('msg').textContent+=`\n付近の住所表示：${g.results.lv01Nm}`;
+    }catch(e){}
+    return;
+   }
+  }
+  $('msg').textContent=`「${place} ${lot}」はデータにありませんでした。公共座標でない筆、または地番の表記違いの可能性があります。`;
+ }catch(e){$('msg').textContent=e.message;}
+}
+$('go').onclick=search;
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
+// simple tile map (GSI pale)
+function drawMap(){
+ const map=$('map');map.querySelectorAll('img').forEach(i=>i.remove());
+ const n=Math.pow(2,zoom),x=(center.lng+180)/360*n;
+ const latR=center.lat*Math.PI/180,y=(1-Math.asinh(Math.tan(latR))/Math.PI)/2*n;
+ const W=map.clientWidth,H=map.clientHeight;
+ for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){
+  const tx=Math.floor(x)+dx,ty=Math.floor(y)+dy;
+  const img=document.createElement('img');
+  img.src=`https://cyberjapandata.gsi.go.jp/xyz/pale/${zoom}/${tx}/${ty}.png`;
+  img.style.left=(W/2+(tx-x)*256)+'px';img.style.top=(H/2+(ty-y)*256)+'px';
+  map.appendChild(img);
+ }
+}
+$('zin').onclick=()=>{zoom=Math.min(18,zoom+1);drawMap();};
+$('zout').onclick=()=>{zoom=Math.max(5,zoom-1);drawMap();};
+let drag=null;
+$('map').addEventListener('pointerdown',e=>drag={x:e.clientX,y:e.clientY,lat:center.lat,lng:center.lng});
+addEventListener('pointerup',()=>drag=null);
+addEventListener('pointermove',e=>{
+ if(!drag)return;
+ const n=Math.pow(2,zoom);
+ center.lng=drag.lng-(e.clientX-drag.x)/256/n*360;
+ center.lat=drag.lat+(e.clientY-drag.y)/256/n*360*Math.cos(drag.lat*Math.PI/180);
+ drawMap();
+});
+drawMap();
+</script></body></html>
