@@ -137,11 +137,7 @@ function render(r,idx){
     <td class="graph">${bar}</td></tr>`;
   }
   const opts=r.rows.map(row=>`<option value="${row.depth}">${(row.depth/100).toFixed(2)}m</option>`).join('');
-  return `<div class="edit"><b>測点${+h[4]} 土質編集</b>
-  <select id="from${idx}">${opts}</select>〜<select id="to${idx}">${opts}</select>
-  ${['砂質土','粘性土','礫質土','砂質盛土','粘性盛土','礫質盛土'].map(x=>`<button onclick="applySoil(${idx},'${x}')">${x}</button>`).join('')}
-  <span>土質クリック:粘性土→砂質土→礫質土／右クリック:盛土切替／ドラッグで範囲選択してボタンで一括変更。観察クリックでモーターストール・掘削・擁壁底版等に切替</span></div>
-  <div class="page"><span class="mode">MODE ${r.mode}</span>
+  return `<div class="page"><span class="mode">MODE ${r.mode}</span>
   <span class="ggraph">G<small>graph</small></span>
   <table><colgroup><col style="width:8%"><col style="width:7%"><col style="width:7%"><col style="width:9%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:11%"><col style="width:32%"></colgroup><tr><td class="title" colspan="8">ジオカルテ　サウンディング試験結果　[25cmまるめ ]</td><td class="title">P ${idx+1}</td></tr>
   <tr><td class="sub" colspan="6">試験コード ${code}</td><td class="sub" colspan="3">最終貫入深さ　${(r.finalDepth/100).toFixed(2)}ｍ</td></tr>
