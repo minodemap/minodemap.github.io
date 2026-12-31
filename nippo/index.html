@@ -33,7 +33,7 @@ canvas{width:100%;height:auto;border:1px solid #b9c4d4;background:#fff}
 <header>
 <img src="../tools/icon.svg" alt="MINODE" onerror="this.style.display='none'">
 <div><h1>業務日報作成</h1><p>㈱みので建設 — 入力してPDFを出力。出力したPDFは「開く」から読み込むと再編集できます</p></div>
-<span class="ver">2027-01-01版15</span>
+<span class="ver">2027-01-01版16</span>
 </header>
 <main>
 <div id="form"></div>
@@ -406,8 +406,9 @@ function makePdfBytes(){
    let cx=op.align==="left"?op.x:(op.align==="right"?op.x-op.width:op.x-op.width/2);
    const yBase=PH-(op.y+op.size*0.35);
    chars.forEach((ch,i)=>{
-    const nat=naturalEm(ch)*op.size;
-    const tz=Math.max(40,Math.min(160,widths[i]/nat*100));
+    // 字形は全角1em幅で描かれるため、目標幅そのものへ横倍率を合わせる
+    // （半角数字を半角幅に縮めないと次の文字と重なって潰れる）
+    const tz=Math.max(10,Math.min(200,widths[i]/op.size*100));
     parts.push("BT /F1 "+op.size.toFixed(2)+" Tf 2 Tr "+Math.max(0.15,op.size*0.028).toFixed(2)+" w "+tz.toFixed(1)+" Tz 1 0 0 1 "+cx.toFixed(2)+" "+yBase.toFixed(2)+" Tm <"+pdfTextHex(ch)+"> Tj ET");
     cx+=widths[i];
    });
