@@ -92,7 +92,7 @@ function parseGTD(text,name){
     const wkn=load/100;
     const nval=(soil.includes('粘性'))?3*wkn+0.05*nsw:2*wkn+0.067*nsw;
     rows.push({depth:d,load,code,isSelf,na,nsw,soil,
-      nval:Math.floor(nval*10)/10,blows});
+      nval:Math.floor(nval*10)/10,qa:Math.min(120,isSelf?30*(load/100):30+0.6*nsw),blows});
   }
   return{name,header,endTime,mode,finalDepth,rows};
 }
@@ -101,6 +101,7 @@ function recompute(row,prev){
   row.nsw=row.isSelf?0:Math.floor(row.na*100/len);
   const wkn=row.load/100;
   row.nval=Math.floor(((row.soil.includes('粘性'))?3*wkn+0.05*row.nsw:2*wkn+0.067*row.nsw)*10)/10;
+  row.qa=Math.min(120,row.isSelf?30*wkn:30+0.6*row.nsw);
 }
 function parseG25(text,name){
   const lines=text.split(/\r?\n/);let header=null,endTime='';const rows=[];
@@ -149,7 +150,7 @@ function render(r,idx){
     trs+=`<tr><td>${(row.depth/100).toFixed(2)}</td><td>${(row.load/100).toFixed(2)}</td>
     <td>${row.load}</td><td>${row.isSelf?'自沈':row.na}</td><td>${row.nsw}</td>
     <td class="soil" data-p="${idx}" data-i="${i}" title="クリック:粘性土→砂質土→礫質土 / 右クリック:盛土切替 / ドラッグ:範囲選択">${row.soil}</td><td>${row.nval.toFixed(1)}</td><td class="obs" data-p="${idx}" data-i="${i}" title="クリックで観察切替">${obs}</td>
-    <td class="colcell">${colSvg(row.soil)}</td><td class="graph">${bar}</td></tr>`;
+    <td>${(row.qa||0).toFixed(1)}</td><td class="colcell">${colSvg(row.soil)}</td><td class="graph">${bar}</td></tr>`;
   }
   const opts=r.rows.map(row=>`<option value="${row.depth}">${(row.depth/100).toFixed(2)}m</option>`).join('');
   return `<div class="page"><span class="mode">MODE ${r.mode}</span>
@@ -158,7 +159,7 @@ function render(r,idx){
   <tr><td class="sub" colspan="6">試験コード ${code}</td><td class="sub" colspan="3">最終貫入深さ　${(r.finalDepth/100).toFixed(2)}ｍ</td></tr>
   <tr><td class="sub" colspan="6">${date}</td><td class="sub" colspan="3">測点番号　${+h[4]}</td></tr>
   <tr><th>貫入深さ<br>D<br>[m]</th><th>荷重<br>Wsw<br>(kN)</th><th>荷重<br>Wsw<br>(kgf)</th>
-  <th>半回転数<br>Na</th><th>1mあたり<br>半回転数<br>Nsw</th><th>土質</th><th>換算Ｎ値</th><th>観察</th><th class="colcell">推定<br>柱状図</th>
+  <th>半回転数<br>Na</th><th>1mあたり<br>半回転数<br>Nsw</th><th>土質</th><th>換算Ｎ値</th><th>観察</th><th>換算<br>qa</th><th class="colcell">推定<br>柱状図</th>
   <th style="position:relative;text-align:left;font-size:9px">
 <span style="position:absolute;left:1%">荷重</span>
 <span style="position:absolute;left:34%">1mあたりの半回転数(Nsw)</span><br>
