@@ -33,7 +33,7 @@ canvas{width:100%;height:auto;border:1px solid #b9c4d4;background:#fff}
 <header>
 <img src="../tools/icon.svg" alt="MINODE" onerror="this.style.display='none'">
 <div><h1>業務日報作成</h1><p>㈱みので建設 — 入力してPDFを出力。出力したPDFは「開く」から読み込むと再編集できます</p></div>
-<span class="ver">2026-12-31版9</span>
+<span class="ver">2026-12-31版10</span>
 </header>
 <main>
 <div id="form"></div>
@@ -97,6 +97,7 @@ const SECTIONS=[
 ]]
 ];
 const MOTOUKE_LIST=["SANYU","アキュテック","サムシング","ハウスステージ","みので建設","報国エンジニアリング","日建コンサルティング","村建ベース","株式会社フレスカ","浪速試錐工業所","見積もり","誠信GLOCAL","IKKEN","MORE建築設計事務所","SS運送","イシハラ工業","きど建築 株式会社","サンヨーコーポレーション","トーセ・フィールドサービス","ビーバーハウス","三登商事株式会社","北大宅工務店株式会社","岩本工務店","有限会社 宮本土木","有限会社Ｊホーム","株式会社 刃","橋爪工務店"];
+const DEFAULT_LEADER="水谷昌徳";
 const FIELDS=SECTIONS.flatMap(s=>s[1].map(f=>f[0]));
 const $=id=>document.getElementById(id);
 const form=$("form");
@@ -164,7 +165,7 @@ $("f_motouke").addEventListener("input",refreshTantouList);
 $("clearSite").onclick=()=>{
  const d=collect();
  for(const id of ["kouji","address","tantou","tachiai","reqPoints","execPoints","addPoints","hatsuriPoints","addClaim","biko","biko2","freeMemo","fuelSheets"])d[id]="";
- d.date=todayStr();d.dateEnd="";apply(d);nameTouched=false;refresh();msg("現場分をクリアしました（メンバー・機械・車両などは残しています）");
+ d.date=todayStr();d.dateEnd="";d.leader=DEFAULT_LEADER;apply(d);nameTouched=false;refresh();msg("現場分をクリアしました（メンバー・機械・車両などは残しています）");
 };
 function msg(t){$("msg").textContent=t;}
 /* ---------- 描画（提出PDF実測レイアウト、単位pt） ---------- */
@@ -559,6 +560,7 @@ $("pickFolder").addEventListener("change",ev=>{
  if(!$("f_date").value)$("f_date").value=todayStr();
  if(!$("f_koushu").value)$("f_koushu").value="地盤調査";
  if(!$("f_workDays").value)$("f_workDays").value="1";
+ if(!$("f_leader").value.trim())$("f_leader").value=DEFAULT_LEADER;
  refresh();refreshTantouList();refreshSaveDirNote();
 })();
 </script>
