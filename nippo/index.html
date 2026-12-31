@@ -33,7 +33,7 @@ canvas{width:100%;height:auto;border:1px solid #b9c4d4;background:#fff}
 <header>
 <img src="../tools/icon.svg" alt="MINODE" onerror="this.style.display='none'">
 <div><h1>業務日報作成</h1><p>㈱みので建設 — 入力してPDFを出力。出力したPDFは「開く」から読み込むと再編集できます</p></div>
-<span class="ver">2026-12-31版3</span>
+<span class="ver">2026-12-31版4</span>
 </header>
 <main>
 <div id="form"></div>
@@ -96,7 +96,7 @@ const SECTIONS=[
 ["freeMemo","自由欄（下部大枠）","textarea","wide"]
 ]]
 ];
-const MOTOUKE_LIST=["SANYU","アキュテック","サムシング","ハウスステージ","みので建設","報国エンジニアリング","日建コンサルティング","村建ベース","株式会社フレスカ","浪速試錐工業所","見積もり","誠信GLOCAL"];
+const MOTOUKE_LIST=["SANYU","アキュテック","サムシング","ハウスステージ","みので建設","報国エンジニアリング","日建コンサルティング","村建ベース","株式会社フレスカ","浪速試錐工業所","見積もり","誠信GLOCAL","IKKEN","MORE建築設計事務所","SS運送","イシハラ工業","きど建築 株式会社","サンヨーコーポレーション","トーセ・フィールドサービス","ビーバーハウス","三登商事株式会社","北大宅工務店株式会社","岩本工務店","有限会社 宮本土木","有限会社Ｊホーム","株式会社 刃","橋爪工務店"];
 const FIELDS=SECTIONS.flatMap(s=>s[1].map(f=>f[0]));
 const $=id=>document.getElementById(id);
 const form=$("form");
@@ -116,6 +116,7 @@ for(const [title,fields] of SECTIONS){
   }else{el=document.createElement("input");el.type=type;}
   el.id="f_"+id;
   if(id==="motouke"){el.setAttribute("list","motoukeList");}
+  if(id==="tantou"){el.setAttribute("list","tantouList");}
   wrap.appendChild(el);grid.appendChild(wrap);
  }
  card.appendChild(grid);form.appendChild(card);
@@ -123,6 +124,25 @@ for(const [title,fields] of SECTIONS){
 const dl=document.createElement("datalist");dl.id="motoukeList";
 for(const name of MOTOUKE_LIST){const op=document.createElement("option");op.value=name;dl.appendChild(op);}
 document.body.appendChild(dl);
+const dl2=document.createElement("datalist");dl2.id="tantouList";document.body.appendChild(dl2);
+function tantouMemory(){try{return JSON.parse(localStorage.getItem("nippo.tantou")||"{}");}catch(e){return {};}}
+function refreshTantouList(){
+ const mem=tantouMemory();const motouke=$("f_motouke").value.trim();
+ const names=[];
+ const add=n=>{if(n&&!names.includes(n))names.push(n);};
+ (mem[motouke]||[]).forEach(add);
+ Object.values(mem).flat().forEach(add);
+ dl2.innerHTML="";
+ for(const n of names){const op=document.createElement("option");op.value=n;dl2.appendChild(op);}
+}
+function rememberTantou(){
+ const motouke=$("f_motouke").value.trim();const tantou=$("f_tantou").value.trim();
+ if(!tantou)return;
+ const mem=tantouMemory();const key=motouke||"(元請未入力)";
+ mem[key]=[tantou].concat((mem[key]||[]).filter(n=>n!==tantou)).slice(0,20);
+ try{localStorage.setItem("nippo.tantou",JSON.stringify(mem));}catch(e){}
+ refreshTantouList();
+}
 function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function collect(){const o={};for(const id of FIELDS)o[id]=$("f_"+id).value;return o;}
 function apply(o){for(const id of FIELDS)$("f_"+id).value=(o&&o[id])||"";}
@@ -139,6 +159,8 @@ let nameTouched=false;
 $("filename").addEventListener("input",()=>nameTouched=true);
 function refresh(){draw();if(!nameTouched)$("filename").value=autoName();save();}
 form.addEventListener("input",refresh);
+$("f_tantou").addEventListener("change",rememberTantou);
+$("f_motouke").addEventListener("input",refreshTantouList);
 $("clearSite").onclick=()=>{
  const d=collect();
  for(const id of ["kouji","address","tantou","tachiai","reqPoints","execPoints","addPoints","hatsuriPoints","addClaim","biko","biko2","freeMemo","nyukin","zankin","ryoshusho","fuelSheets"])d[id]="";
@@ -451,7 +473,7 @@ $("pickFolder").addEventListener("change",ev=>{
  if(!$("f_date").value)$("f_date").value=todayStr();
  if(!$("f_koushu").value)$("f_koushu").value="地盤調査";
  if(!$("f_workDays").value)$("f_workDays").value="1";
- refresh();
+ refresh();refreshTantouList();
 })();
 </script>
 </body>
