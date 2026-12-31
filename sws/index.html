@@ -127,7 +127,7 @@ function render(r,idx){
   for(let i=0;i<totalRows;i++){
     const row=r.rows[i];
     if(!row){trs+='<tr>'+'<td></td>'.repeat(9)+'<td class="graph"></td></tr>';continue;}
-    const obs=row.obs!==undefined?row.obs:(row.blows>0?`打撃 ${String(row.blows).padStart(2,'0')} 回`:(OBS[row.code]||''));
+    const blowTxt=row.blows>0?`打撃 ${String(row.blows).padStart(2,'0')} 回`:'';const obs=row.obs!==undefined?(row.obs&&blowTxt?blowTxt+' '+row.obs:(row.obs||blowTxt)):(blowTxt||(OBS[row.code]||''));
     // graph: load scale 0-100kg = 0-25% width; Nsw 0-200 = 25-100%
     const bx=row.isSelf?0:18, bw=row.isSelf?row.load*0.18:Math.min(row.nsw*0.335,82);
     const bar=`<svg width="100%" height="16" viewBox="0 0 100 16" preserveAspectRatio="none" style="display:block"><defs><pattern id="h${i}" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="2" fill="#ccc"/><rect width="1" height="2" fill="#555"/></pattern></defs>${Array.from({length:19},(_,k)=>`<line x1="${(k+1)*5}" y1="0" x2="${(k+1)*5}" y2="16" stroke="#999" stroke-width="0.2" stroke-dasharray="1 1"/>`).join('')}<rect x="${bx}" y="1" width="${bw}" height="14" fill="url(#h${i})" stroke="#333" stroke-width="0.3"/></svg>`;
@@ -191,8 +191,8 @@ function redraw(){
   const recomputeAll=p=>{let prev=0;for(const x of results[p].rows){recompute(x,prev);prev=x.depth;}};
   document.querySelectorAll('td.soil').forEach(td=>{
     td.style.cursor='pointer';td.style.userSelect='none';
-    td.onmousedown=e=>{if(e.button!==0)return;selRange={p:+td.dataset.p,a:+td.dataset.i,b:+td.dataset.i};paintSel();};
-    td.onmouseenter=()=>{if(selRange&&selRange.p===+td.dataset.p){selRange.b=+td.dataset.i;paintSel();}};
+    td.onmousedown=e=>{if(e.button!==0)return;selRange={p:+td.dataset.p,a:+td.dataset.i,b:+td.dataset.i,type:'soil'};paintSel();};
+    td.onmouseenter=()=>{if(selRange&&selRange.type==='soil'&&selRange.p===+td.dataset.p){selRange.b=+td.dataset.i;paintSel();}};
     td.onclick=()=>{
       if(selRange&&selRange.a!==selRange.b)return; // drag selection, keep
       const row=results[+td.dataset.p].rows[+td.dataset.i];
@@ -205,23 +205,31 @@ function redraw(){
       recomputeAll(+td.dataset.p);redraw();};
   });
   document.onmouseup=()=>{/* keep selection for panel buttons */};
-  const obsList=['','ﾊﾔｲ','ｵｿｲ','ｼﾞｬﾘｼﾞｬﾘ','ｶﾞﾘｶﾞﾘ','モーターストール','掘削','擁壁底版'];
-  document.querySelectorAll('td.obs').forEach(td=>{td.style.cursor='pointer';
-    td.onclick=()=>{const row=results[+td.dataset.p].rows[+td.dataset.i];
-      const cur=row.obs!==undefined?row.obs:(row.blows>0?`打撃 ${String(row.blows).padStart(2,'0')} 回`:(OBS[row.code]||''));
-      row.obs=obsList[(obsList.indexOf(cur)+1)%obsList.length];redraw();};});
+  document.querySelectorAll('td.obs').forEach(td=>{td.style.cursor='pointer';td.style.userSelect='none';
+    td.onmousedown=e=>{if(e.button!==0)return;selRange={p:+td.dataset.p,a:+td.dataset.i,b:+td.dataset.i,type:'obs'};paintSel();};
+    td.onmouseenter=()=>{if(selRange&&selRange.type==='obs'&&selRange.p===+td.dataset.p){selRange.b=+td.dataset.i;paintSel();}};});
   paintSel();
 }
 function paintSel(){
   const fb=document.getElementById('floatbar');
   if(fb){
     if(selRange){fb.style.display='block';
-      document.getElementById('floatbtns').innerHTML=['砂質土','粘性土','礫質土','砂質盛土','粘性盛土','礫質盛土'].map(x=>`<button onclick="applySoil(${selRange.p},'${x}')">${x}</button>`).join('');
+      document.getElementById('floathead').textContent=(selRange.type==='obs'?'観察変更 ⠿':'土質変更 ⠿');
+      document.getElementById('floatbtns').innerHTML=selRange.type==='obs'
+        ?['なし','ﾊﾔｲ','ｵｿｲ','ｼﾞｬﾘｼﾞｬﾘ','ｶﾞﾘｶﾞﾘ','モーターストール','掘削','擁壁底版'].map(x=>`<button onclick="applyObs(${selRange.p},'${x}')">${x}</button>`).join('')
+        :['砂質土','粘性土','礫質土','砂質盛土','粘性盛土','礫質盛土'].map(x=>`<button onclick="applySoil(${selRange.p},'${x}')">${x}</button>`).join('');
     }else fb.style.display='none';
   }
-  document.querySelectorAll('td.soil').forEach(td=>{
-    const on=selRange&&+td.dataset.p===selRange.p&&+td.dataset.i>=Math.min(selRange.a,selRange.b)&&+td.dataset.i<=Math.max(selRange.a,selRange.b);
+  document.querySelectorAll('td.soil,td.obs').forEach(td=>{
+    const on=selRange&&+td.dataset.p===selRange.p&&td.className===selRange.type&&+td.dataset.i>=Math.min(selRange.a,selRange.b)&&+td.dataset.i<=Math.max(selRange.a,selRange.b);
     td.style.background=on?'#cfe0ff':'';});
+}
+function applyObs(idx,obs){
+  if(selRange&&selRange.p===idx&&selRange.type==='obs'){
+    const lo=Math.min(selRange.a,selRange.b),hi=Math.max(selRange.a,selRange.b);
+    results[idx].rows.forEach((row,i)=>{if(i>=lo&&i<=hi)row.obs=(obs==='なし'?'':obs);});
+    selRange=null;redraw();
+  }
 }
 function applySoil(idx,soil){
   let prev=0;
