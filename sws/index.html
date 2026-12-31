@@ -24,7 +24,7 @@ td.colcell{padding:0;overflow:hidden}
 .pagehead .mark{width:44px;height:44px;background:linear-gradient(135deg,#0b2a5b 0 45%,#1a5fb4 45% 70%,#0b2a5b 70%);clip-path:polygon(0 0,100% 0,70% 45%,100% 100%,0 100%,25% 50%)}
 .pagehead h2{margin:0;color:#123a7a;font-size:24px;letter-spacing:2px}
 .pagehead .pno{margin-left:auto;color:#123a7a;font-weight:bold}
-.sub{font-size:12px;padding:4px;white-space:normal;word-break:break-all}
+.sub{font-size:11px;padding:4px;white-space:normal;word-break:break-all}
 .graph{position:relative;padding:0!important;overflow:hidden;background:
  repeating-linear-gradient(to right,transparent 0,transparent 19px,#bbb 19px,#bbb 20px)}
 .bar{position:absolute;top:2px;bottom:2px;display:block;background-color:#b5b5b5;background-image:repeating-linear-gradient(45deg,#555 0,#555 2px,transparent 2px,transparent 5px);border-right:1px solid #333}
@@ -175,7 +175,7 @@ function render(r,idx){
     <td class="qacell">${(row.qa||0).toFixed(1)}</td><td class="colcell">${colSvg(row.soil)}</td><td class="graph">${bar}</td></tr>`;
   }
   const opts=r.rows.map(row=>`<option value="${row.depth}">${(row.depth/100).toFixed(2)}m</option>`).join('');
-  return `<div class="edit"><b>測点${+h[4]}</b> <label>標高KBM <input size="8" value="${esc(r.kbm||'')}" oninput="results[${idx}].kbm=this.value;redrawKeep()"></label> <label>水位 GL- <input size="6" value="${esc(r.water||'')}" oninput="results[${idx}].water=this.value;redrawKeep()"> m</label></div><div class="page"><div class="pagehead"><div class="mark"></div><h2>スクリューウエイト貫入試験結果</h2><span class="pno">P ${idx+1}</span></div><table style="margin-bottom:4px"><tr><td class="sub" style="text-align:left">試験コード ${code}</td><td class="sub" style="text-align:left">調査名 ${esc(metaVal('m-name'))}</td><td class="sub">測点番号 ${+h[4]}</td></tr>
+  return `<div class="edit"><b>測点${+h[4]}</b> <label>標高KBM <input size="8" value="${esc(r.kbm||'')}" oninput="results[${idx}].kbm=this.value;redrawKeep()"></label> <label>水位 GL- <input size="6" value="${esc(r.water||'')}" oninput="results[${idx}].water=this.value;redrawKeep()"> m</label></div><div class="page"><div class="pagehead"><div class="mark"></div><h2>スクリューウエイト貫入試験結果</h2><span class="pno">P ${idx+1}</span></div><table style="margin-bottom:4px"><colgroup><col style="width:42%"><col style="width:36%"><col style="width:22%"></colgroup><tr><td class="sub" style="text-align:left">試験コード ${code}</td><td class="sub" style="text-align:left">調査名 ${esc(metaVal('m-name'))}</td><td class="sub">測点番号 ${+h[4]}</td></tr>
 <tr><td class="sub" style="text-align:left">調査住所 ${esc(metaVal('m-addr'))}</td><td class="sub" style="text-align:left">調査者 ${esc(metaVal('m-person'))}</td><td class="sub">試験深度 ${(r.finalDepth/100).toFixed(2)}ｍ</td></tr>
 <tr><td class="sub" style="text-align:left">${date}</td><td class="sub" style="text-align:left">標高 KBM ${esc(r.kbm||'')}　水位 孔内 GL-${esc(r.water||'')}ｍ</td><td class="sub">天候 ${esc(metaVal('m-weather'))}</td></tr>
 <tr><td class="sub" style="text-align:left">緯度 ${esc(metaVal('m-lat'))}　経度 ${esc(metaVal('m-lon'))}</td><td class="sub" style="text-align:left">シリアル番号 ${esc(metaVal('m-serial'))}</td><td class="sub">調査機器 ${esc(metaVal('m-machine'))}</td></tr></table>
