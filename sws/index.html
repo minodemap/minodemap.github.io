@@ -253,7 +253,7 @@ function bulkApply(){const t=document.getElementById('bulk-type').value,k=docume
 function renderGrid(){
  const g=document.getElementById('levelgrid');
  if(!results.length){g.innerHTML='';return;}
- g.innerHTML='<div class="edit" style="margin-top:14px"><b>レベル・水位入力</b>（Enterで下へ） 種別 <select onchange="results.forEach(r=>r.kbmType=this.value);redraw()">${['KBM','BM','GL'].map(t=>`<option ${((results[0].kbmType||'KBM')===t)?'selected':''}>${t}</option>`).join('')}</select><table style="width:auto;margin-top:6px"><tr><th>測点</th><th>標高</th><th>水位 GL-</th></tr>'+
+ g.innerHTML=`<div class="edit" style="margin-top:14px"><b>レベル・水位入力</b>（Enterで下へ） 種別 <select onchange="results.forEach(r=>r.kbmType=this.value);redraw()">${['KBM','BM','GL'].map(t=>`<option ${((results[0].kbmType||'KBM')===t)?'selected':''}>${t}</option>`).join('')}</select><table style="width:auto;margin-top:6px"><tr><th>測点</th><th>標高</th><th>水位 GL-</th></tr>`+
  results.map((r,i)=>`<tr><td>${+r.header[4]}</td><td><input data-g="${i}" data-c="1" size="8" value="${esc(r.kbm||'')}" oninput="results[${i}].kbm=this.value"></td><td><input data-g="${i}" data-c="2" size="6" value="${esc(r.water||'')}" oninput="results[${i}].water=this.value"> m</td></tr>`).join('')+'</table></div>';
  g.querySelectorAll('[data-g]').forEach(el=>{el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const n=g.querySelector(`[data-g="${+el.dataset.g+1}"][data-c="${el.dataset.c}"]`);if(el.dataset.c==='2'&&results[+el.dataset.g+1]){results[+el.dataset.g+1].water=el.value;const w=g.querySelector(`[data-g="${+el.dataset.g+1}"][data-c="2"]`);if(w)w.value=el.value;} if(n){n.focus();if(n.select)n.select();}}}});
 }
