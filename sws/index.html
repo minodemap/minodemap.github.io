@@ -65,7 +65,7 @@ td.soil{cursor:pointer;background:#fffbe6}
 </div>
 <div id="msg"></div>
 <div id="choice"></div>
-<div id="out"></div>
+<div id="levelgrid"></div><div id="out"></div>
 <div id="floatbar" style="position:fixed;right:16px;top:120px;z-index:99;background:#fff;border:2px solid #1a2a6c;border-radius:10px;padding:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);display:none;max-width:150px">
 <div id="floathead" style="cursor:move;font-weight:bold;color:#1a2a6c;padding:2px 4px 6px">土質変更 ⠿</div>
 <div id="floatbtns" style="display:flex;flex-wrap:wrap;gap:4px"></div></div>
@@ -252,7 +252,15 @@ let selRange=null;
 let redrawTimer=null;
 function redrawKeep(){clearTimeout(redrawTimer);redrawTimer=setTimeout(()=>{const a=document.activeElement;const v=a?a.value:null;const st=a?a.selectionStart:null;redraw();},600);}
 function bulkApply(){const t=document.getElementById('bulk-type').value,k=document.getElementById('bulk-kbm').value,w=document.getElementById('bulk-water').value;results.forEach(r=>{r.kbmType=t;if(k!=='')r.kbm=k;if(w!=='')r.water=w;});redraw();}
+function renderGrid(){
+ const g=document.getElementById('levelgrid');
+ if(!results.length){g.innerHTML='';return;}
+ g.innerHTML='<div class="edit" style="margin-top:14px"><b>レベル・水位入力</b>（Enterで下へ）<table style="width:auto;margin-top:6px"><tr><th>測点</th><th>種別</th><th>標高</th><th>水位 GL-</th></tr>'+
+ results.map((r,i)=>`<tr><td>${+r.head[4]}</td><td><select data-g="${i}" data-c="0" onchange="results[${i}].kbmType=this.value;redraw()">${['KBM','BM','GL'].map(t=>`<option ${((r.kbmType||'KBM')===t)?'selected':''}>${t}</option>`).join('')}</select></td><td><input data-g="${i}" data-c="1" size="8" value="${esc(r.kbm||'')}" oninput="results[${i}].kbm=this.value"></td><td><input data-g="${i}" data-c="2" size="6" value="${esc(r.water||'')}" oninput="results[${i}].water=this.value"> m</td></tr>`).join('')+'</table></div>';
+ g.querySelectorAll('[data-g]').forEach(el=>{el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const n=g.querySelector(`[data-g="${+el.dataset.g+1}"][data-c="${el.dataset.c}"]`);if(n){n.focus();if(n.select)n.select();}}}});
+}
 function redraw(){
+  renderGrid();
   document.getElementById('out').innerHTML=results.map(render).join('');
   const cycle=['粘性土','砂質土','礫質土'];
   const fill={'粘性土':'粘性盛土','砂質土':'砂質盛土','礫質土':'礫質盛土','粘性盛土':'粘性土','砂質盛土':'砂質土','礫質盛土':'礫質土'};
