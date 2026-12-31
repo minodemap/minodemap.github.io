@@ -39,6 +39,7 @@ td.soil{cursor:pointer;background:#fffbe6}
 <input type="file" id="file" accept=".GTD,.gtd,.g25,.G25" multiple hidden></div>
 <button id="print" disabled>印刷 / PDF保存</button>
 <button id="g25" disabled>.g25を保存</button>
+<button id="clear" disabled>データをクリア</button>
 <div id="msg"></div>
 <div id="out"></div>
 </main>
@@ -165,6 +166,7 @@ async function handle(files){
   document.getElementById('msg').textContent=msgs.join(' / ');
   document.getElementById('print').disabled=!results.length;
   document.getElementById('g25').disabled=!results.length;
+  document.getElementById('clear').disabled=!results.length;
 }
 function redraw(){
   document.getElementById('out').innerHTML=results.map(render).join('');
@@ -192,6 +194,14 @@ drop.ondragover=e=>{e.preventDefault();drop.classList.add('over');};
 drop.ondragleave=()=>drop.classList.remove('over');
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');handle([...e.dataTransfer.files]);};
 document.getElementById('print').onclick=()=>window.print();
+document.getElementById('clear').onclick=()=>{
+  results=[];document.getElementById('out').innerHTML='';
+  document.getElementById('msg').textContent='';
+  document.getElementById('file').value='';
+  document.getElementById('print').disabled=true;
+  document.getElementById('g25').disabled=true;
+  document.getElementById('clear').disabled=true;
+};
 document.getElementById('g25').onclick=()=>{
   for(const r of results){
     const h=r.header;
