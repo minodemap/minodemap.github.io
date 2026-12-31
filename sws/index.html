@@ -21,6 +21,7 @@ table{border-collapse:collapse;width:100%;table-layout:fixed}
 th{font-size:10px;white-space:normal}td,th{border:1px solid #000;padding:2px 1px;font-size:12px;text-align:center;height:16px;white-space:nowrap;overflow:hidden}
 .title{font-size:16px;padding:6px}
 td.colcell{padding:0;overflow:hidden;position:relative}
+td.graph{padding:0;position:relative}
 .page tr{height:19px}
 .page td{padding-top:1px;padding-bottom:1px}
 td.obs{font-size:10px;white-space:normal;word-break:break-all}
@@ -176,6 +177,14 @@ function colOverlay(r,total){
     inner+=`<path d="M0,${(b+1)*16} L20,${a*16} M0,${a*16} L20,${(b+1)*16}" stroke="#555" stroke-width="0.6" fill="none"/>`;a=b+1;}
   return `<svg width="100%" height="100%" viewBox="0 0 20 ${total*16}" preserveAspectRatio="none" style="display:block;position:absolute;inset:0">${inner}</svg>`;
 }
+function graphOverlay(r,total){
+  let inner='';
+  for(let k=1;k<20;k++)inner+=`<line x1="${k*5}" y1="0" x2="${k*5}" y2="${total*16}" stroke="#999" stroke-width="0.2" stroke-dasharray="1 1"/>`;
+  r.rows.forEach((row,i)=>{const y=i*16;const bx=row.isSelf?0:18,bw=row.isSelf?row.load*0.18:Math.min(row.nsw*0.335,82);
+    inner+=`<defs><pattern id="gh${i}" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="2" fill="#ccc"/><rect width="1" height="2" fill="#555"/></pattern></defs><rect x="${bx}" y="${y+1}" width="${bw}" height="14" fill="url(#gh${i})" stroke="#333" stroke-width="0.3"/>`;});
+  inner+=`<line x1="18" y1="0" x2="18" y2="${total*16}" stroke="#000" stroke-width="1.2"/>`;
+  return `<svg width="100%" height="100%" viewBox="0 0 100 ${total*16}" preserveAspectRatio="none" style="display:block;position:absolute;inset:0">${inner}</svg>`;
+}
 function metaVal(id){const e=document.getElementById(id);return e?e.value:'';}
 function esc(s){return String(s).replace(/[&<>"]/g,'');}
 function render(r,idx){
@@ -186,7 +195,7 @@ function render(r,idx){
   const totalRows=Math.max(40,r.rows.length);
   for(let i=0;i<totalRows;i++){
     const row=r.rows[i];
-    if(!row){trs+='<tr>'+'<td></td>'.repeat(9)+(i===0?`<td class="colcell" rowspan="${totalRows}">${colOverlay(r,totalRows)}</td>`:'')+'<td class="graph"></td></tr>';continue;}
+    if(!row){trs+='<tr>'+'<td></td>'.repeat(9)+(i===0?`<td class="colcell" rowspan="${totalRows}">${colOverlay(r,totalRows)}</td>`:'')+(i===0?`<td class="graph" rowspan="${totalRows}">${graphOverlay(r,totalRows)}</td>`:'')+'</tr>';continue;}
     const blowTxt=row.blows>0?`打撃 ${String(row.blows).padStart(2,'0')} 回`:'';const obs=row.obs!==undefined?(row.obs&&blowTxt?blowTxt+' '+row.obs:(row.obs||blowTxt)):(blowTxt||(OBS[row.code]||''));
     // graph: load scale 0-100kg = 0-25% width; Nsw 0-200 = 25-100%
     const bx=row.isSelf?0:18, bw=row.isSelf?row.load*0.18:Math.min(row.nsw*0.335,82);
@@ -194,7 +203,7 @@ function render(r,idx){
     trs+=`<tr><td>${(row.depth/100).toFixed(2)}</td><td>${(row.load/100).toFixed(2)}</td>
     <td>${row.load}</td><td>${row.isSelf?'自沈':row.na}</td><td>${row.nsw}</td>
     <td class="soil" data-p="${idx}" data-i="${i}" title="クリック:粘性土→砂質土→礫質土 / 右クリック:盛土切替 / ドラッグ:範囲選択">${row.soil}</td><td>${row.nval.toFixed(1)}</td><td class="obs" data-p="${idx}" data-i="${i}" title="クリックで観察切替">${obs}</td>
-    <td class="qacell">${(row.qa||0).toFixed(1)}</td>${i===0?`<td class="colcell" rowspan="${totalRows}">${colOverlay(r,totalRows)}</td>`:''}<td class="graph">${bar}</td></tr>`;
+    <td class="qacell">${(row.qa||0).toFixed(1)}</td>${i===0?`<td class="colcell" rowspan="${totalRows}">${colOverlay(r,totalRows)}</td>`:''}${i===0?`<td class="graph" rowspan="${totalRows}">${graphOverlay(r,totalRows)}</td>`:''}</tr>`;
   }
   const opts=r.rows.map(row=>`<option value="${row.depth}">${(row.depth/100).toFixed(2)}m</option>`).join('');
   return `<div class="edit"><b>測点${+h[4]}</b> <label>標高 <select onchange="if(this.value==='__custom'){results[${idx}].kbmType=prompt('標高の種別を入力',results[${idx}].kbmType||'')||results[${idx}].kbmType||'KBM';}else{results[${idx}].kbmType=this.value;}redraw()">${['KBM','BM','GL'].map(t=>`<option value="${t}" ${(r.kbmType||'KBM')===t?'selected':''}>${t}</option>`).join('')}<option value="__custom" ${!['KBM','BM','GL'].includes(r.kbmType||'KBM')?'selected':''}>${!['KBM','BM','GL'].includes(r.kbmType||'KBM')?esc(r.kbmType):'手入力'}</option></select> <input size="8" placeholder="手入力も可" value="${esc(r.kbm||'')}" oninput="results[${idx}].kbm=this.value;redrawKeep()"></label> <label>水位 GL- <input size="6" value="${esc(r.water||'')}" oninput="results[${idx}].water=this.value;redrawKeep()"> m</label></div><div class="page"><div class="pagehead"><div class="mark"></div><h2>スクリューウエイト貫入試験結果</h2><span class="pno">P ${+h[4]}</span></div><table style="margin-bottom:4px"><colgroup><col style="width:34%"><col style="width:26%"><col style="width:20%"><col style="width:20%"></colgroup>
