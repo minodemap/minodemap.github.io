@@ -263,33 +263,35 @@ function renderGrid(){
 function sectionPages(){
  if(!results.length||!document.getElementById('sectoggle')?.checked)return '';
  let out='';
- for(let g=0;g<results.length;g+=5){
-  const grp=results.slice(g,g+5);
-  const maxD=Math.max(...grp.map(r=>r.finalDepth))/100;
-  const rows=Math.ceil(maxD/0.25);
-  const W=720,H=Math.min(920,120+rows*13),top=70,bot=H-30,ph=bot-top;
-  const left=50,colW=(W-left-20)/5;
-  let s=`<svg width="100%" viewBox="0 0 ${W} ${H}" style="display:block">`;
-  for(let d=0;d<=maxD;d+=1){const y=top+ph*d/maxD;s+=`<line x1="${left}" y1="${y}" x2="${W-20}" y2="${y}" stroke="#ddd"/><text x="${left-6}" y="${y+4}" font-size="11" text-anchor="end">${d.toFixed(0)}m</text>`;}
-  grp.forEach((r,ci)=>{
-   const x=left+ci*colW,cx=x+colW/2;
-   s+=`<text x="${cx}" y="24" font-size="15" font-weight="bold" text-anchor="middle">測点No.${+r.header[4]}</text>`;
-   s+=`<text x="${cx}" y="42" font-size="11" text-anchor="middle">標高 ${esc(r.kbmType||'KBM')} ${esc(r.kbm||'-')}</text>`;
-   s+=`<text x="${cx}" y="58" font-size="11" text-anchor="middle">水位 GL-${esc(r.water||'-')}m</text>`;
-   const bw=Math.min(46,colW*0.34),bx=cx-bw-4;
-   r.rows.forEach((row,i)=>{
-    const y=top+ph*(row.depth/100-0.25)/maxD,h=ph*0.25/maxD;
-    const bg=row.soil.includes('礫')?'#e3c9a8':row.soil.includes('砂')?'#f7e7a8':'#c7dcf0';
-    s+=`<rect x="${bx}" y="${y}" width="${bw}" height="${h}" fill="${bg}" stroke="#999" stroke-width="0.4"/>`;
-    if(row.soil.includes('盛土'))s+=`<line x1="${bx}" y1="${y}" x2="${bx+bw}" y2="${y+h}" stroke="#555" stroke-width="0.5"/>`;
-    const gw=row.isSelf?row.load*0.18:Math.min(row.nsw*0.335,82);
-    const gx=cx+4, gwpx=gw/100*(colW*0.42);
-    s+=`<rect x="${row.isSelf?gx-gwpx*0.3:gx}" y="${y+1}" width="${Math.max(1,gwpx)}" height="${Math.max(1,h-2)}" fill="#888"/>`;
+ for(let g=0;g<results.length;g+=10){
+  const grp=results.slice(g,g+10);
+  const tiers=[grp.slice(0,5),grp.slice(5,10)].filter(t=>t.length);
+  let body='';
+  tiers.forEach(tier=>{
+   const maxD=Math.max(...tier.map(r=>r.finalDepth))/100;
+   const W=720,H=430,top=64,bot=H-16,ph=bot-top,left=50,colW=(W-left-20)/5;
+   let s=`<svg width="100%" viewBox="0 0 ${W} ${H}" style="display:block">`;
+   for(let d=0;d<=maxD;d+=1){const y=top+ph*d/maxD;s+=`<line x1="${left}" y1="${y}" x2="${W-20}" y2="${y}" stroke="#ddd"/><text x="${left-6}" y="${y+4}" font-size="11" text-anchor="end">${d.toFixed(0)}m</text>`;}
+   tier.forEach((r,ci)=>{
+    const x=left+ci*colW,cx=x+colW/2;
+    s+=`<text x="${cx}" y="20" font-size="15" font-weight="bold" text-anchor="middle">測点No.${+r.header[4]}</text>`;
+    s+=`<text x="${cx}" y="38" font-size="11" text-anchor="middle">標高 ${esc(r.kbmType||'KBM')} ${esc(r.kbm||'-')}</text>`;
+    s+=`<text x="${cx}" y="54" font-size="11" text-anchor="middle">水位 GL-${esc(r.water||'-')}m</text>`;
+    const bw=Math.min(46,colW*0.34),bx=cx-bw-4;
+    r.rows.forEach(row=>{
+     const y=top+ph*(row.depth/100-0.25)/maxD,h=ph*0.25/maxD;
+     const bg=row.soil.includes('礫')?'#e3c9a8':row.soil.includes('砂')?'#f7e7a8':'#c7dcf0';
+     s+=`<rect x="${bx}" y="${y}" width="${bw}" height="${h}" fill="${bg}" stroke="#999" stroke-width="0.4"/>`;
+     if(row.soil.includes('盛土'))s+=`<line x1="${bx}" y1="${y}" x2="${bx+bw}" y2="${y+h}" stroke="#555" stroke-width="0.5"/>`;
+     const gw=row.isSelf?row.load*0.18:Math.min(row.nsw*0.335,82);
+     const gx=cx+4,gwpx=gw/100*(colW*0.42);
+     s+=`<rect x="${row.isSelf?gx-gwpx*0.3:gx}" y="${y+1}" width="${Math.max(1,gwpx)}" height="${Math.max(1,h-2)}" fill="#888"/>`;
+    });
+    if(r.water&&!isNaN(parseFloat(r.water))){const wy=top+ph*parseFloat(r.water)/maxD;s+=`<line x1="${x+6}" y1="${wy}" x2="${x+colW-6}" y2="${wy}" stroke="#1a5fb4" stroke-width="1.6" stroke-dasharray="5 3"/>`;}
    });
-   if(r.water&&!isNaN(parseFloat(r.water))){const wy=top+ph*parseFloat(r.water)/maxD;s+=`<line x1="${x+6}" y1="${wy}" x2="${x+colW-6}" y2="${wy}" stroke="#1a5fb4" stroke-width="1.6" stroke-dasharray="5 3"/><text x="${x+colW-8}" y="${wy-3}" font-size="10" fill="#1a5fb4" text-anchor="end">水位</text>`;}
+   body+=s+'</svg>';
   });
-  s+='</svg>';
-  out+=`<div class="page"><div class="pagehead"><h2>推定断面図（測点No.${+grp[0].header[4]}〜${+grp[grp.length-1].header[4]}）</h2></div>${s}<div style="font-size:11px">左:推定柱状図（青=粘性土 黄=砂質土 茶=礫質土 斜線=盛土） 右:Nsw/荷重バー 青破線=水位</div></div>`;
+  out+=`<div class="page"><div class="pagehead"><h2>推定断面図（測点No.${+grp[0].header[4]}〜${+grp[grp.length-1].header[4]}）</h2></div>${body}<div style="font-size:11px">左:推定柱状図（青=粘性土 黄=砂質土 茶=礫質土 斜線=盛土） 右:Nsw/荷重バー 青破線=水位</div></div>`;
  }
  return out;
 }
