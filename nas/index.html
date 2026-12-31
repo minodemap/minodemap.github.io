@@ -118,7 +118,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--navy)}
 <body>
 <header>
   <button class="hbtn" id="treeBtn" type="button">☰ フォルダ</button>
-  <h1>NASファイラー <span style="font-size:11px;color:#c7d3e6;font-weight:400;white-space:nowrap">2026-12-31版3</span></h1>
+  <h1>NASファイラー <span style="font-size:11px;color:#c7d3e6;font-weight:400;white-space:nowrap">2026-12-31版4</span></h1>
   <span class="sub">会社の共有フォルダ（QuickConnect経由）／同期ではなく、その場で見て操作します</span>
   <span class="sp"></span>
   <span id="accountLabel"></span>
@@ -797,6 +797,22 @@ $("uploadsClose").onclick=()=>$("uploads").classList.remove("on");
 $("searchBtn").onclick=()=>doSearch(false);
 $("searchInput").addEventListener("keydown",(e)=>{ if(e.key==="Enter") doSearch(false); });
 $("searchClearBtn").onclick=()=>{ pendingSearch=""; try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} navigate(currentPath); };
+function searchTerms(pattern){
+  return String(pattern||"").replace(/\*/g," ").split(/[\s\u3000]+/).map(t=>t.trim()).filter(Boolean);
+}
+function searchPatternFromTerms(terms){ return "*"+terms.join("*")+"*"; }
+function normalizeSearchText(v){
+  return String(v||"").replace(/[\s\u3000]+/g,"").replace(/[．。]/g,".").toLowerCase();
+}
+async function searchRoots(roots,pattern){
+  const found=[];
+  for(const root of roots){
+    const r=await api("search",{path:root,pattern});
+    if(r.ok) found.push(...(r.data.files||[]).map(normalize));
+    else if(r.code){ toast(errText(r)); break; }
+  }
+  return found;
+}
 async function doSearch(allShares){
   const pattern=$("searchInput").value.trim();
   if(!pattern){ toast("検索する名前を入力してください"); return; }
@@ -804,13 +820,32 @@ async function doSearch(allShares){
   const roots=(allShares||!currentPath)?shares.map(s=>s.path):[currentPath];
   loading(true,"検索中…（フォルダが多いと時間がかかります）");
   try{
-    const found=[];
-    for(const root of roots){
-      const core=pattern.replace(/^\*+|\*+$/g,""); const r=await api("search",{path:root,pattern:"*"+core+"*"});
-      if(r.ok) found.push(...(r.data.files||[]).map(normalize));
-      else if(r.code) { toast(errText(r)); break; }
+    const terms=searchTerms(pattern);
+    // 空白（半角・全角）の種類や有無で外れないよう、語と語の間をワイルドカードにする
+    let found=await searchRoots(roots,searchPatternFromTerms(terms.length?terms:[pattern]));
+    if(!found.length&&terms.length>1){
+      // 日付接頭辞や「様」「工事」等の一般語を外して再検索
+      const generic=new Set(["様","工事","新築","新築工事","共同住宅","共同住宅新築工事","住宅","邸","宅地"]);
+      const core=terms.map(t=>t.replace(/^[0-9０-９]+(?:[\.．\/\-][0-9０-９]+)+/,""))
+        .filter(t=>t.length>=2&&!generic.has(t));
+      if(core.length&&core.join(" ")!==terms.join(" ")){
+        found=await searchRoots(roots,searchPatternFromTerms(core));
+      }
+      if(!found.length&&core.length){
+        // 最も長い語で広く拾い、残りの語を含むものだけに絞る
+        const key=core.slice().sort((a,b)=>b.length-a.length)[0];
+        const wide=await searchRoots(roots,"*"+key+"*");
+        const wanted=core.map(normalizeSearchText);
+        found=wide.filter(it=>{
+          const name=normalizeSearchText(it.name||it.path);
+          return wanted.every(t=>name.includes(t));
+        });
+        if(!found.length) found=wide;
+      }
     }
-    searchResults=found; selected.clear(); pendingSearch="";
+    // 重複除去
+    const seen=new Set(); searchResults=found.filter(it=>{ if(seen.has(it.path)) return false; seen.add(it.path); return true; });
+    selected.clear(); pendingSearch="";
     $("searchClearBtn").style.display="";
     renderAll();
   }catch(e){ if(!e.session) toast("検索できませんでした"); }
