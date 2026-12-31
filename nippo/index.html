@@ -182,6 +182,7 @@ function T(x,y,w,h,text,opt){
  setFont();
  let lines=[];
  const wrap=()=>{
+  if(opt.fit){lines=String(text).split("\n");return;}
   lines=[];
   for(const para of String(text).split("\n")){
    let line="";
@@ -232,7 +233,7 @@ function draw(){
  const d=collect();
  ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
  T(0,30,595.48,48,"【　業　務　日　報　】",{size:21,bold:true});
- const L=(y,h,t,size)=>C(X0,y,COL[1]-X0,h,t,{size:size||11});
+ const L=(y,h,t,size)=>C(X0,y,COL[1]-X0,h,t,{size:size||11,fit:true});
  // 工事名・住所 83-122
  L(83,39.4,"工事名");
  C(COL[1],83,287-COL[1],39.4,d.kouji,{size:13.5});
@@ -251,7 +252,7 @@ function draw(){
  L(161.8,25.4,"日付");
  C(COL[1],161.8,233-COL[1],25.4,fmtDate(d.date),{size:11});
  C(233,161.8,129.5,25.4,"～　　"+fmtDate(d.dateEnd||d.date),{size:11});
- C(362.5,161.8,42.5,25.4,"【稼働日】",{size:9,bold:true});
+ C(362.5,161.8,42.5,25.4,"【稼働日】",{size:10.5,bold:true,fit:true});
  C(405,161.8,X1-405,25.4,d.workDays||"1",{size:11});
  // 職長 187-226（名前・AMPM／メンバー期間）
  L(187.2,38.9,"職長");
