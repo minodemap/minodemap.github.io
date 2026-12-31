@@ -144,17 +144,17 @@ function parseG25(text,name){
   return{name,header,endTime,mode:'03',finalDepth:rows[rows.length-1].depth,rows};
 }
 function colSvg(soil){
-  const P={'粘性土':['#b8d4e8','M0,4 Q5,0 10,4 T20,4'],
-   '砂質土':['#f5e6b8',''],
-   '礫質土':['#d9d9d9',''],
-   '粘性盛土':['#cfe0d0','M0,4 Q5,0 10,4 T20,4'],
-   '砂質盛土':['#f0e0c0',''],
-   '礫質盛土':['#e0d8c8','']}[soil]||['#eee',''];
+  const P={'粘性土':['#c7dcf0','M0,4 Q5,0 10,4 T20,4'],
+   '砂質土':['#f7e7a8',''],
+   '礫質土':['#e3c9a8',''],
+   '粘性盛土':['#c7dcf0','M0,4 Q5,0 10,4 T20,4'],
+   '砂質盛土':['#f7e7a8',''],
+   '礫質盛土':['#e3c9a8','']}[soil]||['#eee',''];
   let inner='';
-  if(soil.includes('礫'))inner='<circle cx="5" cy="5" r="3" fill="none" stroke="#666"/><circle cx="14" cy="11" r="3.5" fill="none" stroke="#666"/><circle cx="7" cy="14" r="2.5" fill="none" stroke="#666"/>';
-  else if(soil.includes('砂'))inner='<circle cx="4" cy="4" r="0.8" fill="#a88"/><circle cx="11" cy="7" r="0.8" fill="#a88"/><circle cx="17" cy="4" r="0.8" fill="#a88"/><circle cx="7" cy="12" r="0.8" fill="#a88"/><circle cx="15" cy="14" r="0.8" fill="#a88"/>';
-  else inner='<path d="M0,5 Q5,1 10,5 T20,5" fill="none" stroke="#68a"/><path d="M0,12 Q5,8 10,12 T20,12" fill="none" stroke="#68a"/>';
-  if(soil.includes('盛土'))inner+='<path d="M0,16 L20,0" stroke="#999" stroke-width="0.5"/>';
+  if(soil.includes('礫'))inner='<circle cx="5" cy="5" r="3" fill="none" stroke="#8a5a2b"/><circle cx="14" cy="11" r="3.5" fill="none" stroke="#8a5a2b"/><circle cx="7" cy="14" r="2.5" fill="none" stroke="#8a5a2b"/>';
+  else if(soil.includes('砂'))inner='<circle cx="4" cy="4" r="0.8" fill="#b8860b"/><circle cx="11" cy="7" r="0.8" fill="#b8860b"/><circle cx="17" cy="4" r="0.8" fill="#b8860b"/><circle cx="7" cy="12" r="0.8" fill="#b8860b"/><circle cx="15" cy="14" r="0.8" fill="#b8860b"/>';
+  else inner='<path d="M0,3 H20 M0,7 H20 M0,11 H20 M0,15 H20" stroke="#4a7fb5" stroke-width="0.5"/>';
+  if(soil.includes('盛土'))inner+='<path d="M0,16 L20,0 M0,0 L20,16" stroke="#555" stroke-width="0.6"/>';
   return `<svg width="100%" height="16" viewBox="0 0 20 16" preserveAspectRatio="none" style="display:block"><rect width="20" height="16" fill="${P[0]}"/>${inner}</svg>`;
 }
 function metaVal(id){const e=document.getElementById(id);return e?e.value:'';}
