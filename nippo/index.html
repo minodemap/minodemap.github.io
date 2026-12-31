@@ -33,7 +33,7 @@ canvas{width:100%;height:auto;border:1px solid #b9c4d4;background:#fff}
 <header>
 <img src="../tools/icon.svg" alt="MINODE" onerror="this.style.display='none'">
 <div><h1>業務日報作成</h1><p>㈱みので建設 — 入力してPDFを出力。出力したPDFは「開く」から読み込むと再編集できます</p></div>
-<span class="ver">2026-12-31版7</span>
+<span class="ver">2026-12-31版8</span>
 </header>
 <main>
 <div id="form"></div>
@@ -289,7 +289,10 @@ function draw(){
  // 依頼ポイント数 378-417
  L(378.2,38.9,"依頼ポイント数",8);
  gridCols(378.2,19.7);gridCols(397.9,19.2);
- T(COL[1],378.2,COL[2]-COL[1],38.9,d.reqPoints?d.reqPoints+"Ｐ":"",{size:17,bold:true,color:"#e60012"});
+ // 依頼ポイント数セルは真ん中の横線を消す（白で塗ってから枠と文字）
+ ctx.fillStyle="#fff";ctx.fillRect((COL[1]+1)*S,(397.9-1)*S,(COL[2]-COL[1]-2)*S,2*S);
+ R(COL[1],378.2,COL[2]-COL[1],38.9);
+ T(COL[1],378.2,COL[2]-COL[1],38.9,d.reqPoints?d.reqPoints+"Ｐ":"",{size:17,bold:true,color:"#000"});
  // 変更 417-437
  L(417.1,19.7,"変更");
  choiceCell(COL[1],417.1,COL[2]-COL[1],19.7,d.change);
@@ -304,7 +307,7 @@ function draw(){
  R(COL[1],476.2,276.5-COL[1],38.8);
  T(COL[1],476.2,276.5-COL[1],38.8,((d.addPointsChoice==="有"||d.addPoints)?"有":"無")+"　　　　　➡",{size:11});
  C(276.5,476.2,53.5,38.8,"実施ポイント数",{size:8});
- C(330,476.2,X1-330,38.8,d.execPoints?d.execPoints+"P":"",{size:18,bold:true,color:"#e60012"});
+ C(330,476.2,X1-330,38.8,d.execPoints?d.execPoints+"P":"",{size:18,bold:true,color:"#000"});
  // バラシ・遠方費・燃料伝票 515-554
  L(515,39.4,"バラシ");
  choiceCell(COL[1],515,COL[2]-COL[1],39.4,d.barashi);
