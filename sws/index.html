@@ -294,6 +294,14 @@ async function handle(files){
       b.onclick=()=>{c.innerHTML='';handle(fs);};c.appendChild(b);});
     return;
   }
+  if(files.some(f=>/\.pdf$/i.test(f.name))){
+    const c=document.getElementById('choice');
+    c.innerHTML='<p>報告書PDFです。断面図だけ作成しますか？</p>';
+    [['断面図だけ',true],['全部作成',false]].forEach(([label,only])=>{
+      const b=document.createElement('button');b.textContent=label;
+      b.onclick=()=>{c.innerHTML='';window.sectionOnly=only;handle(files);};c.appendChild(b);});
+    if(window.sectionOnly===undefined)return;
+  }
   results=[];const msgs=[];
   for(const f of files){
     try{const buf=await f.arrayBuffer();
@@ -304,7 +312,7 @@ async function handle(files){
     }catch(e){msgs.push(e.message);}
   }
   results.sort((a,b)=>+a.header[4]-+b.header[4]);
-  redraw();
+  redraw();window.sectionOnly=undefined;
   document.getElementById('msg').textContent=msgs.join(' / ');
   document.getElementById('print').disabled=!results.length;
   document.getElementById('g25').disabled=!results.length;
@@ -357,7 +365,7 @@ function sectionPages(){
 }
 function redraw(){
   renderGrid();
-  document.getElementById('out').innerHTML=results.map(render).join('')+sectionPages();
+  document.getElementById('out').innerHTML=window.sectionOnly?sectionPages():results.map(render).join('')+sectionPages();
   const cycle=['粘性土','砂質土','礫質土'];
   const fill={'粘性土':'粘性盛土','砂質土':'砂質盛土','礫質土':'礫質盛土','粘性盛土':'粘性土','砂質盛土':'砂質土','礫質盛土':'礫質土'};
   const recomputeAll=p=>{let prev=0;for(const x of results[p].rows){recompute(x,prev);prev=x.depth;}};
