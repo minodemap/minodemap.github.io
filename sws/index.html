@@ -275,7 +275,8 @@ async function parseReportPDF(buf,name){
   });
   rows.sort((a,b)=>a.depth-b.depth);
   if(!rows.length){const t=await ocrPage(page);rows.push(...rowsFromText(t,point));}
-  if(rows.length)out.push({name,header:['000','000','000','0001',String(point),'26','01','10','09','00'],rows,finalDepth:rows[rows.length-1].depth,kbm,kbmType:'KBM',water});
+  rows.forEach((row,i)=>recompute(row,i?rows[i-1].depth:0));
+  if(rows.length)out.push({name,endTime:'',mode:'03',header:['000','000','000','0001',String(point),'26','01','10','09','00'],rows,finalDepth:rows[rows.length-1].depth,kbm,kbmType:'KBM',water});
  }
  if(!out.length)throw new Error(name+': 報告書として読めませんでした');
  return out;
