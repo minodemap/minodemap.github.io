@@ -118,7 +118,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--navy)}
 <body>
 <header>
   <button class="hbtn" id="treeBtn" type="button">☰ フォルダ</button>
-  <h1>NASファイラー <span style="font-size:11px;color:#c7d3e6;font-weight:400;white-space:nowrap">2026-12-31版4</span></h1>
+  <h1>NASファイラー <span style="font-size:11px;color:#c7d3e6;font-weight:400;white-space:nowrap">2026-12-31版5</span></h1>
   <span class="sub">会社の共有フォルダ（QuickConnect経由）／同期ではなく、その場で見て操作します</span>
   <span class="sp"></span>
   <span id="accountLabel"></span>
@@ -142,7 +142,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--navy)}
   <button class="tbtn danger" id="deleteBtn" type="button" disabled>🗑 削除</button>
   <button class="tbtn" id="viewBtn" type="button" title="表示切替">▦</button>
   <div id="searchBox">
-    <input id="searchInput" type="search" placeholder="このフォルダ以下を検索">
+    <input id="searchInput" type="search" placeholder="全共有フォルダを検索">
     <button class="tbtn" id="searchBtn" type="button">検索</button>
     <button class="tbtn" id="searchClearBtn" type="button" style="display:none">検索解除</button>
   </div>
@@ -794,8 +794,8 @@ function uploadOne(file,dir,overwrite,onProgress){
 $("uploadsClose").onclick=()=>$("uploads").classList.remove("on");
 
 // ---- 検索 ----
-$("searchBtn").onclick=()=>doSearch(false);
-$("searchInput").addEventListener("keydown",(e)=>{ if(e.key==="Enter") doSearch(false); });
+$("searchBtn").onclick=()=>doSearch(true);
+$("searchInput").addEventListener("keydown",(e)=>{ if(e.key==="Enter") doSearch(true); });
 $("searchClearBtn").onclick=()=>{ pendingSearch=""; try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} navigate(currentPath); };
 function searchTerms(pattern){
   return String(pattern||"").replace(/\*/g," ").split(/[\s\u3000]+/).map(t=>t.trim()).filter(Boolean);
