@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>検証中 SWSデータ出力システム</title>
+<style>
+body{font-family:"MS Gothic","Hiragino Kaku Gothic ProN",sans-serif;margin:0;background:#eef1f6;color:#111}
+header{background:#16294d;color:#fff;padding:14px 18px}
+header h1{font-size:19px;margin:0}
+main{padding:16px}
+#drop{border:2px dashed #16294d;border-radius:10px;background:#fff;padding:26px;text-align:center;cursor:pointer}
+#drop.over{background:#dbe7ff}
+button{background:#16294d;color:#fff;border:0;border-radius:8px;padding:12px 22px;font-size:16px;cursor:pointer;margin:14px 8px 0 0}
+button:disabled{background:#999}
+#msg{margin:10px 2px;font-size:14px}
+.page{background:#fff;width:190mm;min-height:265mm;margin:18px auto;padding:10mm;box-sizing:border-box;box-shadow:0 2px 10px #0003}
+.mode{font-weight:bold}
+.ggraph{float:right;font-size:24px;font-weight:bold}
+.ggraph small{font-size:13px}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th{font-size:10px;white-space:normal}td,th{border:1px solid #000;padding:2px 1px;font-size:12px;text-align:center;height:16px;white-space:nowrap;overflow:hidden}
+.title{font-size:16px;padding:6px}
+.sub{font-size:14px;padding:5px}
+.graph{position:relative;padding:0!important;overflow:hidden;background:
+ repeating-linear-gradient(to right,transparent 0,transparent 19px,#bbb 19px,#bbb 20px)}
+.bar{position:absolute;top:2px;bottom:2px;display:block;background-color:#b5b5b5;background-image:repeating-linear-gradient(45deg,#555 0,#555 2px,transparent 2px,transparent 5px);border-right:1px solid #333}
+@media print{
+ body{background:#fff}header,#drop,button,#msg{display:none}
+ main{padding:0}.page{box-shadow:none;margin:0;width:auto;min-height:auto;page-break-after:always;padding:6mm}
+ @page{size:A4;margin:8mm}
+}
+</style></head><body>
+<header><h1>検証中 SWSデータ出力システム</h1></header>
+<main>
+<div id="drop">GTDファイルをここにドロップ（複数可）<br>またはクリックして選択
+<input type="file" id="file" accept=".GTD,.gtd" multiple hidden></div>
+<button id="print" disabled>印刷 / PDF保存</button>
+<button id="g25" disabled>.g25を保存</button>
+<div id="msg"></div>
+<div id="out"></div>
+</main>
+<script>
+const OBS={J00:'ﾊﾔｲ',J01:'ｵｿｲ',J02:'ﾊﾔｲﾛｯﾄﾞ回転',J03:'ｵｿｲﾛｯﾄﾞ回転',P02:'ｼﾞｬﾘｼﾞｬﾘ',P03:'ｶﾞﾘｶﾞﾘ'};
+let results=[];
+function parseGTD(text,name){
+  const lines=text.split(/\r?\n/);
+  let header=null,endTime='',mode='03';const segs=[];let pd=0;
+  for(const line of lines){
+    let m=line.match(/^(\d{3}) (\d{3}) (\d{3}) (\d{4}) (\d{2}) (\d{2}) (\d{2}) (\d{2}) (\d{2}) (\d{2})/);
+    if(m&&!header){header=m.slice(1);continue;}
+    m=line.match(/^T(\d{2}) (\d{2})/); if(m){endTime=m[1]+':'+m[2];continue;}
+    m=line.match(/^(\d{3}) (\d{4}) ([A-Z]\d{2}) (\S+)/);
+    if(m){const d=+m[2];segs.push({start:pd,end:d,load:+m[1],code:m[3],val:m[4]});pd=d;}
+  }
+  if(!header||!segs.length) throw new Error(name+': GTDとして読めません');
+  const finalDepth=segs[segs.length-1].end;
+  const rows=[];
+  for(let prev=0;prev<finalDepth;prev+=25){
+    const d=Math.min(prev+25,finalDepth),iv=[];
+    for(const s of segs){
+      if(s.end>s.start){const lo=Math.max(s.start,prev),hi=Math.min(s.end,d);
+        if(hi>lo)iv.push({...s,start:lo,end:hi});}
+      else if(prev<s.end&&s.end<=d)iv.push({...s});
+    }
+    const self=iv.filter(s=>s.val==='JTN').reduce((a,s)=>a+s.end-s.start,0);
+    const na=iv.filter(s=>s.val!=='JTN').reduce((a,s)=>a+Math.floor(parseFloat(s.val)),0);
+    const blows=iv.filter(s=>s.code[0]==='D').reduce((a,s)=>a+ +s.code.slice(1),0);
+    const dist={};iv.forEach(s=>dist[s.code]=(dist[s.code]||0)+s.end-s.start);
+    const pDist=(dist.P02||0)+(dist.P03||0);
+    const soil=pDist>=(d-prev)/2?'砂質土':'粘性土';
+    let code;
+    if(blows>0)code='D'+String(blows).padStart(2,'0');
+    else if(pDist>=(d-prev)/2)code=(dist.P03||0)>=(dist.P02||0)?'P03':'P02';
+    else{const j=['J00','J01','J02','J03'].filter(c=>(dist[c]||0)>=10)
+      .sort((a,b)=>dist[b]-dist[a])[0];code=j||'J99';}
+    const isSelf=self>=13;
+    let load=100;
+    if(isSelf){const lc={};iv.filter(s=>s.val==='JTN')
+      .forEach(s=>lc[s.load]=(lc[s.load]||0)+s.end-s.start);
+      load=+Object.keys(lc).sort((a,b)=>lc[b]-lc[a]||a-b)[0];}
+    const nsw=isSelf?0:Math.floor(na*100/(d-prev));
+    const wkn=load/100;
+    const nval=soil==='砂質土'?2*wkn+0.067*nsw:3*wkn+0.05*nsw;
+    rows.push({depth:d,load,code,isSelf,na,nsw,soil,
+      nval:Math.floor(nval*10)/10,blows});
+  }
+  return{name,header,endTime,mode,finalDepth,rows};
+}
+function esc(s){return String(s).replace(/[&<>"]/g,'');}
+function render(r,idx){
+  const h=r.header;
+  const code=`${h[0]}-${h[1]}-${h[2]}-${h[3]}`;
+  const date=`20${h[5]}年 ${+h[6]}月${+h[7]}日　${h[8]}:${h[9]}～${r.endTime}`;
+  let trs='';
+  const totalRows=Math.max(40,r.rows.length);
+  for(let i=0;i<totalRows;i++){
+    const row=r.rows[i];
+    if(!row){trs+='<tr>'+'<td></td>'.repeat(9)+'<td class="graph"></td></tr>';continue;}
+    const obs=row.blows>0?`打撃 ${String(row.blows).padStart(2,'0')} 回`:(OBS[row.code]||'');
+    // graph: load scale 0-100kg = 0-25% width; Nsw 0-200 = 25-100%
+    const bx=row.isSelf?0:18, bw=row.isSelf?row.load*0.18:Math.min(row.nsw*0.335,82);
+    const bar=`<svg width="100%" height="16" viewBox="0 0 100 16" preserveAspectRatio="none" style="display:block"><defs><pattern id="h${i}" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="2" fill="#ccc"/><rect width="1" height="2" fill="#555"/></pattern></defs>${Array.from({length:19},(_,k)=>`<line x1="${(k+1)*5}" y1="0" x2="${(k+1)*5}" y2="16" stroke="#999" stroke-width="0.2" stroke-dasharray="1 1"/>`).join('')}<rect x="${bx}" y="1" width="${bw}" height="14" fill="url(#h${i})" stroke="#333" stroke-width="0.3"/></svg>`;
+    trs+=`<tr><td>${(row.depth/100).toFixed(2)}</td><td>${(row.load/100).toFixed(2)}</td>
+    <td>${row.load}</td><td>${row.isSelf?'自沈':row.na}</td><td>${row.nsw}</td>
+    <td>${row.soil}</td><td>${row.nval.toFixed(1)}</td><td>${obs}</td>
+    <td class="graph">${bar}</td></tr>`;
+  }
+  return `<div class="page"><span class="mode">MODE ${r.mode}</span>
+  <span class="ggraph">G<small>graph</small></span>
+  <table><colgroup><col style="width:8%"><col style="width:7%"><col style="width:7%"><col style="width:9%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:11%"><col style="width:32%"></colgroup><tr><td class="title" colspan="8">ジオカルテ　サウンディング試験結果　[25cmまるめ ]</td><td class="title">P ${idx+1}</td></tr>
+  <tr><td class="sub" colspan="6">試験コード ${code}</td><td class="sub" colspan="3">最終貫入深さ　${(r.finalDepth/100).toFixed(2)}ｍ</td></tr>
+  <tr><td class="sub" colspan="6">${date}</td><td class="sub" colspan="3">測点番号　${+h[4]}</td></tr>
+  <tr><th>貫入深さ<br>D<br>[m]</th><th>荷重<br>Wsw<br>(kN)</th><th>荷重<br>Wsw<br>(kgf)</th>
+  <th>半回転数<br>Na</th><th>1mあたり<br>半回転数<br>Nsw</th><th>土質</th><th>換算Ｎ値</th><th>観察</th>
+  <th style="position:relative;text-align:left;font-size:9px">
+<span style="position:absolute;left:1%">荷重</span>
+<span style="position:absolute;left:34%">1mあたりの半回転数(Nsw)</span><br>
+<span style="position:absolute;left:0%">0.00</span><span style="position:absolute;left:9%">0.50</span><span style="position:absolute;left:18%">1.00(kN)</span><br>
+<span style="position:absolute;left:1%">0</span><span style="position:absolute;left:9%">50</span><span style="position:absolute;left:18%">100(kgf)</span>
+<span style="position:absolute;left:18%">0</span><span style="position:absolute;left:50%">100</span><span style="position:absolute;left:83%">200</span>
+&nbsp;</th></tr>
+  ${trs}</table></div>`;
+}
+async function handle(files){
+  results=[];const msgs=[];
+  for(const f of files){
+    try{const buf=await f.arrayBuffer();
+      const text=new TextDecoder('shift_jis').decode(buf);
+      results.push(parseGTD(text,f.name));msgs.push(f.name+' OK');
+    }catch(e){msgs.push(e.message);}
+  }
+  document.getElementById('out').innerHTML=results.map(render).join('');
+  document.getElementById('msg').textContent=msgs.join(' / ');
+  document.getElementById('print').disabled=!results.length;
+  document.getElementById('g25').disabled=!results.length;
+}
+const drop=document.getElementById('drop'),file=document.getElementById('file');
+drop.onclick=()=>file.click();
+file.onchange=()=>handle([...file.files]);
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over');};
+drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');handle([...e.dataTransfer.files]);};
+document.getElementById('print').onclick=()=>window.print();
+document.getElementById('g25').onclick=()=>{
+  for(const r of results){
+    const h=r.header;
+    let s=`$T(\r\n${h[0]} ${h[1]} ${h[2]} ${h[3]} ${h[4]} ${h[5]} ${h[6]} ${h[7]} ${h[8]} ${h[9]} \r\n`;
+    for(const row of r.rows)
+      s+=`${String(row.load).padStart(3,'0')} ${String(row.depth).padStart(4,'0')} ${row.code} ${row.isSelf?'JTN':String(row.na).padStart(3,'0')} ${row.soil} \r\n`;
+    s+=`T${r.endTime.replace(':',' ')} \r\n)\r\n`;
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([s],{type:'text/plain'}));
+    a.download=r.name.replace(/\.GTD$/i,'.g25');a.click();
+  }
+};
+</script></body></html>
