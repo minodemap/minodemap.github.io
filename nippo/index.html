@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>業務日報作成 ㈱みので建設</title>
+<link rel="icon" href="../tools/icon.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;background:#eef1f6;color:#1c2733}
+header{background:#16294d;color:#fff;padding:14px 20px;display:flex;align-items:center;gap:14px}
+header img{width:44px;height:44px;background:#fff;border-radius:8px}
+header h1{font-size:20px;margin:0}header p{margin:2px 0 0;font-size:12px;opacity:.85}
+.ver{margin-left:auto;font-size:12px;background:#fff;color:#16294d;padding:3px 10px;border-radius:99px;font-weight:700}
+main{max-width:1180px;margin:16px auto;padding:0 14px 40px;display:grid;grid-template-columns:1fr 480px;gap:16px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 4px rgba(22,41,77,.12);margin-bottom:14px}
+.card h2{font-size:15px;color:#16294d;margin:0 0 12px;border-left:5px solid #16294d;padding-left:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.grid .wide{grid-column:span 2}@media(max-width:560px){.grid .wide{grid-column:span 1}}
+label{display:block;font-size:12px;font-weight:700;color:#44536b;margin-bottom:3px}
+input,select,textarea{width:100%;padding:8px;border:1px solid #b9c4d4;border-radius:7px;font-size:14px;font-family:inherit;background:#fff}
+textarea{min-height:56px;resize:vertical}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+button{border:0;border-radius:9px;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer}
+.primary{background:#16294d;color:#fff}.sub{background:#dbe4f0;color:#16294d}.warn{background:#f3e2e2;color:#7a2020}
+button:active{transform:translateY(1px)}
+#msg{font-size:13px;margin-top:10px;color:#44536b;white-space:pre-wrap}
+canvas{width:100%;height:auto;border:1px solid #b9c4d4;background:#fff}
+.note{font-size:12px;color:#66788f;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+<img src="../tools/icon.svg" alt="MINODE" onerror="this.style.display='none'">
+<div><h1>業務日報作成</h1><p>㈱みので建設 — 入力してPDFを出力。出力したPDFは「開く」から読み込むと再編集できます</p></div>
+<span class="ver">2026-12-31版1</span>
+</header>
+<main>
+<div id="form"></div>
+<div>
+<div class="card">
+<h2>出力・読み込み</h2>
+<label>ファイル名</label>
+<input id="filename" type="text">
+<div class="btns" style="margin-top:12px">
+<button class="primary" id="makePdf">PDFを作成</button>
+<button class="sub" id="openPdfBtn">PDFを開く（再編集）</button>
+<input type="file" id="openPdf" accept="application/pdf" hidden>
+<button class="warn" id="clearSite">現場分をクリア</button>
+</div>
+<div id="msg"></div>
+<p class="note">入力内容はこの端末に自動保存され、次回開いたときに前回値が入ります。PDFには入力データが埋め込まれるため、このツールで開き直すと入力欄に復元されます。通常のPDFとしても開けます。</p>
+</div>
+<div class="card">
+<h2>プレビュー（A4）</h2>
+<canvas id="cv" width="1654" height="2339"></canvas>
+</div>
+</div>
+</main>
+<script>
+"use strict";
+const SECTIONS=[
+["現場",[
+["date","日付","date"],["dateEnd","終了日（任意）","date"],["workDays","稼働日","text"],
+["kouji","工事名","text","wide"],["address","住所","text","wide"],
+["motouke","元請","text"],["tantou","担当者","text"],["tachiai","立会者","text"],["koushu","工種","text"]
+]],
+["メンバー",[
+["leader","職長","text"],["leaderAmpm","職長 AM・PM","ampm"],["leaderPeriod","職長 期間","text"],
+["member1","メンバー1","text"],["member1Ampm","メンバー1 AM・PM","ampm"],["member1Period","メンバー1 期間","text"],
+["member2","メンバー2","text"],["member2Ampm","メンバー2 AM・PM","ampm"],["member2Period","メンバー2 期間","text"],
+["member3","メンバー3","text"],["member3Ampm","メンバー3 AM・PM","ampm"],["member3Period","メンバー3 期間","text"],
+["member4","メンバー4","text"],["member4Ampm","メンバー4 AM・PM","ampm"],["member4Period","メンバー4 期間","text"]
+]],
+["機械・車両・ポイント",[
+["machine","使用機械","text"],["machine2","使用機械2","text"],["vehicle","車両","text"],["vehicle2","車両2","text"],
+["reqPoints","依頼ポイント数","text"],["execPoints","実施ポイント数","text"],
+["addPointsChoice","追加ポイント","choice"],["addPoints","追加ポイント数","text"],
+["hatsuriPoints","ハツリ（P）","text"]
+]],
+["有無・請求",[
+["change","変更","choice"],["sds","SDS","choice"],["barashi","バラシ","choice"],
+["enpou","遠方費","choice"],["fuel","燃料伝票","choice"],["fuelSheets","燃料伝票 枚数","text"],
+["addClaim","追加請求事項","textarea","wide"]
+]],
+["処分先・経費・備考",[
+["shobun1","処分先1（日付・台数など）","text"],["shobun2","処分先2","text"],["shobun3","処分先3","text"],
+["nyukin","経費 入金（円）","text"],["zankin","残金（円）","text"],["ryoshusho","領収書（枚）","text"],
+["biko","備考","textarea","wide"],["biko2","備考2","textarea","wide"],
+["freeMemo","自由欄（下部大枠）","textarea","wide"]
+]]
+];
+const FIELDS=SECTIONS.flatMap(s=>s[1].map(f=>f[0]));
+const $=id=>document.getElementById(id);
+const form=$("form");
+for(const [title,fields] of SECTIONS){
+ const card=document.createElement("div");card.className="card";
+ card.innerHTML="<h2></h2>";card.querySelector("h2").textContent=title;
+ const grid=document.createElement("div");grid.className="grid";
+ for(const [id,label,type,cls] of fields){
+  const wrap=document.createElement("div");if(cls)wrap.className=cls;
+  const lab=document.createElement("label");lab.textContent=label;lab.htmlFor="f_"+id;wrap.appendChild(lab);
+  let el;
+  if(type==="textarea"){el=document.createElement("textarea");}
+  else if(type==="choice"||type==="ampm"){
+   el=document.createElement("select");
+   const opts=type==="choice"?["","有","無"]:["","AM","PM","AM・PM"];
+   for(const o of opts){const op=document.createElement("option");op.value=o;op.textContent=o||"（未選択）";el.appendChild(op);}
+  }else{el=document.createElement("input");el.type=type;}
+  el.id="f_"+id;wrap.appendChild(el);grid.appendChild(wrap);
+ }
+ card.appendChild(grid);form.appendChild(card);
+}
+function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function collect(){const o={};for(const id of FIELDS)o[id]=$("f_"+id).value;return o;}
+function apply(o){for(const id of FIELDS)$("f_"+id).value=(o&&o[id])||"";}
+function save(){try{localStorage.setItem("nippo.last",JSON.stringify(collect()));}catch(e){}}
+function autoName(){
+ const d=collect();const dt=d.date?new Date(d.date+"T00:00:00"):new Date();
+ const place=(d.address||"").replace(/^.+?[都道府県]/,"").match(/^(.+?[市区町村郡])/);
+ const parts=[(dt.getMonth()+1)+"."+dt.getDate()];
+ if(d.motouke)parts.push(d.motouke.replace(/[（(].*?[）)]/g,"").trim());
+ if(place)parts.push(place[1]);
+ return parts.join(" ")+"　業務日報　地盤調査版.pdf";
+}
+let nameTouched=false;
+$("filename").addEventListener("input",()=>nameTouched=true);
+function refresh(){draw();if(!nameTouched)$("filename").value=autoName();save();}
+form.addEventListener("input",refresh);
+$("clearSite").onclick=()=>{
+ const d=collect();
+ for(const id of ["kouji","address","tantou","tachiai","reqPoints","execPoints","addPoints","hatsuriPoints","addClaim","biko","biko2","freeMemo","nyukin","zankin","ryoshusho","fuelSheets"])d[id]="";
+ d.date=todayStr();d.dateEnd="";apply(d);nameTouched=false;refresh();msg("現場分をクリアしました（メンバー・機械・車両などは残しています）");
+};
+function msg(t){$("msg").textContent=t;}
+/* ---------- 描画 ---------- */
+const cv=$("cv"),ctx=cv.getContext("2d");
+const W=cv.width,H=cv.height,MX=70,MY=60,CW=W-MX*2;
+function cell(x,y,w,h,text,opt){
+ opt=opt||{};
+ ctx.strokeStyle="#000";ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
+ if(!text)return;
+ ctx.fillStyle="#000";ctx.textBaseline="middle";
+ let size=opt.size||34;
+ const lines=[];
+ const raw=String(text).split("\n");
+ ctx.font=(opt.bold?"bold ":"")+size+"px 'Yu Gothic','Hiragino Kaku Gothic ProN',Meiryo,sans-serif";
+ for(const para of raw){
+  let line="";
+  for(const ch of para){
+   if(ctx.measureText(line+ch).width>w-16&&line){lines.push(line);line=ch;}else line+=ch;
+  }
+  lines.push(line);
+ }
+ while(lines.length*size*1.25>h-8&&size>16){size-=2;ctx.font=(opt.bold?"bold ":"")+size+"px 'Yu Gothic','Hiragino Kaku Gothic ProN',Meiryo,sans-serif";}
+ const lh=size*1.25;let ty=y+h/2-(lines.length-1)*lh/2;
+ ctx.textAlign=opt.align||"center";
+ const tx=opt.align==="left"?x+10:(opt.align==="right"?x+w-10:x+w/2);
+ for(const ln of lines){ctx.fillText(ln,tx,ty);ty+=lh;}
+}
+function choiceCell(x,y,w,h,val){
+ ctx.strokeStyle="#000";ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
+ ctx.fillStyle="#000";ctx.font="34px 'Yu Gothic',Meiryo,sans-serif";ctx.textBaseline="middle";ctx.textAlign="center";
+ const cx=x+w/2,cy=y+h/2;
+ ctx.fillText("有　・　無",cx,cy);
+ if(val==="有"||val==="無"){
+  const ex=cx+(val==="有"?-62:62);
+  ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(ex,cy,42,30,0,0,Math.PI*2);ctx.stroke();
+ }
+}
+function fmtDate(s){
+ if(!s)return "";
+ const d=new Date(s+"T00:00:00");if(isNaN(d))return s;
+ return d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日";
+}
+function draw(){
+ const d=collect();
+ ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
+ const L=CW*0.14,B=(CW-L)/5; // ラベル列＋5ブロック
+ const bx=i=>MX+L+B*i;
+ let y=MY;
+ cell(MX,y,CW,110,"【　業　務　日　報　】",{size:52,bold:true});y+=110;
+ y+=26;
+ // 工事名・住所
+ cell(MX,y,L,120,"工事名",{bold:true});
+ cell(bx(0),y,B*2.6,120,d.kouji,{align:"left",size:36});
+ cell(bx(2.6),y,L*0.8,120,"住所",{bold:true});
+ cell(bx(2.6)+L*0.8,y,CW-L-B*2.6-L*0.8,120,d.address,{align:"left",size:30});
+ y+=120;
+ // 元請・担当者・工種
+ cell(MX,y,L,120,"元請",{bold:true});
+ cell(bx(0),y,B*2.6,120,d.motouke,{align:"left"});
+ cell(bx(2.6),y,L*0.8,60,"担当者",{bold:true});
+ cell(bx(2.6)+L*0.8,y,B*1.2,60,d.tantou?d.tantou+" 氏":"");
+ cell(bx(3.8)+L*0.8,y,CW-L-B*3.8-L*0.8,60,"工種",{bold:true});
+ cell(bx(2.6),y+60,L*0.8,60,"立会者",{bold:true});
+ cell(bx(2.6)+L*0.8,y+60,B*1.2,60,d.tachiai?d.tachiai+" 氏":"");
+ cell(bx(3.8)+L*0.8,y+60,CW-L-B*3.8-L*0.8,60,d.koushu||"地盤調査");
+ y+=120;
+ // 日付・稼働日
+ cell(MX,y,L,76,"日付",{bold:true});
+ cell(bx(0),y,B*2,76,fmtDate(d.date));
+ cell(bx(2),y,B*0.4,76,"～");
+ cell(bx(2.4),y,B*1.6,76,fmtDate(d.dateEnd||d.date));
+ cell(bx(4),y,B*0.55,76,"【稼働日】",{size:28,bold:true});
+ cell(bx(4.55),y,B*0.45,76,d.workDays||"1");
+ y+=76;
+ // 職長・メンバー（5人分を横並び）
+ const people=[["職長",d.leader,d.leaderAmpm,d.leaderPeriod]];
+ for(let i=1;i<=4;i++)people.push(["メンバー"+i,d["member"+i],d["member"+i+"Ampm"],d["member"+i+"Period"]]);
+ cell(MX,y,L,150,"職長・\nメンバー",{bold:true,size:30});
+ people.forEach((p,i)=>{
+  cell(bx(i),y,B,54,p[1]||"",{size:32});
+  cell(bx(i),y+54,B,48,p[2]||"AM・PM",{size:28});
+  cell(bx(i),y+102,B,48,p[3]||"　月　日～　月　日",{size:26});
+ });
+ y+=150;
+ // 使用機械・車両
+ cell(MX,y,L,64,"使用機械",{bold:true});
+ cell(bx(0),y,B*2,64,d.machine);cell(bx(2),y,B*2,64,d.machine2);cell(bx(4),y,B,64,fmtDate(d.date),{size:26});
+ y+=64;
+ cell(MX,y,L,64,"車両",{bold:true});
+ cell(bx(0),y,B*2,64,d.vehicle);cell(bx(2),y,B*2,64,d.vehicle2);cell(bx(4),y,B,64,fmtDate(d.date),{size:26});
+ y+=64;
+ // ポイント
+ cell(MX,y,L,64,"依頼ポイント数",{bold:true,size:28});
+ cell(bx(0),y,B,64,d.reqPoints?d.reqPoints+"P":"");
+ cell(bx(1),y,L,64,"実施ポイント数",{bold:true,size:28});
+ cell(bx(1)+L,y,B,64,d.execPoints?d.execPoints+"P":"");
+ cell(bx(2)+L,y,L,64,"追加ポイント",{bold:true,size:28});
+ choiceCell(bx(2)+L*2,y,B*0.9,64,d.addPointsChoice);
+ cell(bx(2)+L*2+B*0.9,y,CW-L-(bx(2)+L*2+B*0.9-MX),64,(d.addPoints?d.addPoints+"P":"")+"　➡",{size:30});
+ y+=64;
+ // 有無行1
+ cell(MX,y,L,64,"変更",{bold:true});choiceCell(bx(0),y,B,64,d.change);
+ cell(bx(1),y,L,64,"ＳＤＳ",{bold:true});choiceCell(bx(1)+L,y,B,64,d.sds);
+ cell(bx(2)+L,y,L,64,"ハツリ",{bold:true});
+ cell(bx(2)+L*2,y,CW-L-(bx(2)+L*2-MX),64,"➡　"+(d.hatsuriPoints?d.hatsuriPoints+"P":"P"));
+ y+=64;
+ // 有無行2
+ cell(MX,y,L,64,"バラシ",{bold:true});choiceCell(bx(0),y,B,64,d.barashi);
+ cell(bx(1),y,L,64,"遠方費",{bold:true});choiceCell(bx(1)+L,y,B,64,d.enpou);
+ cell(bx(2)+L,y,L,64,"燃料伝票",{bold:true,size:28});choiceCell(bx(2)+L*2,y,B,64,d.fuel);
+ cell(bx(3)+L*2,y,CW-L-(bx(3)+L*2-MX),64,"（"+(d.fuelSheets||"　")+"）枚",{size:30});
+ y+=64;
+ // 追加請求事項
+ cell(MX,y,L,76,"追加請求事項",{bold:true,size:28});
+ cell(bx(0),y,CW-L,76,d.addClaim,{align:"left",size:32});
+ y+=76;
+ // 処分先
+ cell(MX,y,L,110,"処分先",{bold:true});
+ [d.shobun1,d.shobun2,d.shobun3].forEach((s,i)=>{
+  cell(bx(i*1.67),y,B*1.67,110,s||"　月　日\n　台",{size:30});
+ });
+ y+=110;
+ // 経費
+ cell(MX,y,L,80,"経費",{bold:true});
+ cell(bx(0),y,B*1.6,80,"入金（"+(d.nyukin||"　　")+"）円　ｻｲﾝ",{size:30});
+ cell(bx(1.6),y,B*1.6,80,"残金（"+(d.zankin||"　　")+"）円　ｻｲﾝ",{size:30});
+ cell(bx(3.2),y,CW-L-B*3.2,80,"領収書（"+(d.ryoshusho||"　")+"）枚",{size:30});
+ y+=80;
+ // 備考
+ cell(MX,y,L,90,"備考",{bold:true});
+ cell(bx(0),y,B*2.5,90,d.biko,{align:"left",size:32});
+ cell(bx(2.5),y,CW-L-B*2.5,90,d.biko2,{align:"left",size:32});
+ y+=90;
+ // 自由欄
+ const freeH=H-MY-y;
+ cell(MX,y,L,freeH,"自由欄",{bold:true,size:30});
+ cell(bx(0),y,CW-L,freeH,d.freeMemo,{align:"left",size:34});
+}
+/* ---------- PDF生成（画像＋入力データ埋め込み） ---------- */
+function b64encodeBytes(bytes){
+ let s="";const CH=0x8000;
+ for(let i=0;i<bytes.length;i+=CH)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));
+ return btoa(s);
+}
+function makePdfBytes(){
+ draw();
+ const dataUrl=cv.toDataURL("image/jpeg",0.92);
+ const jpeg=Uint8Array.from(atob(dataUrl.split(",")[1]),c=>c.charCodeAt(0));
+ const json=JSON.stringify({app:"nippo",version:1,data:collect()});
+ const jsonBytes=new TextEncoder().encode(json);
+ const marker=new TextEncoder().encode("NIPPO_DATA_V1:"+b64encodeBytes(jsonBytes)+":END");
+ const enc=s=>new TextEncoder().encode(s);
+ const objs=[];
+ const add=(body)=>{objs.push(body);return objs.length;};
+ // 1 Catalog,2 Pages,3 Page,4 Content,5 Image,6 EmbeddedFile,7 Filespec,8 Marker
+ const content=enc("q 595.28 0 0 841.89 0 0 cm /Im1 Do Q");
+ objs[0]=enc("<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(nippo-data.json) 7 0 R] >> >> >>");
+ objs[1]=enc("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+ objs[2]=enc("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im1 5 0 R >> >> /Contents 4 0 R >>");
+ objs[3]=concat([enc("<< /Length "+content.length+" >>\nstream\n"),content,enc("\nendstream")]);
+ objs[4]=concat([enc("<< /Type /XObject /Subtype /Image /Width "+W+" /Height "+H+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpeg.length+" >>\nstream\n"),jpeg,enc("\nendstream")]);
+ objs[5]=concat([enc("<< /Type /EmbeddedFile /Params << /Size "+jsonBytes.length+" >> /Length "+jsonBytes.length+" >>\nstream\n"),jsonBytes,enc("\nendstream")]);
+ objs[6]=enc("<< /Type /Filespec /F (nippo-data.json) /EF << /F 6 0 R >> >>");
+ objs[7]=concat([enc("<< /Length "+marker.length+" >>\nstream\n"),marker,enc("\nendstream")]);
+ let out=[enc("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n")];
+ let offset=out[0].length;const offsets=[];
+ objs.forEach((body,i)=>{
+  offsets[i]=offset;
+  const head=enc((i+1)+" 0 obj\n"),tail=enc("\nendobj\n");
+  out.push(head,body,tail);offset+=head.length+body.length+tail.length;
+ });
+ let xref="xref\n0 "+(objs.length+1)+"\n0000000000 65535 f \n";
+ for(const o of offsets)xref+=String(o).padStart(10,"0")+" 00000 n \n";
+ xref+="trailer\n<< /Size "+(objs.length+1)+" /Root 1 0 R >>\nstartxref\n"+offset+"\n%%EOF";
+ out.push(enc(xref));
+ return concat(out);
+}
+function concat(parts){
+ let len=0;for(const p of parts)len+=p.length;
+ const r=new Uint8Array(len);let o=0;
+ for(const p of parts){r.set(p,o);o+=p.length;}
+ return r;
+}
+$("makePdf").onclick=()=>{
+ try{
+  const bytes=makePdfBytes();
+  const blob=new Blob([bytes],{type:"application/pdf"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=($("filename").value||"業務日報.pdf").replace(/\.pdf$/i,"")+".pdf";
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  msg("PDFを作成しました（"+Math.round(bytes.length/1024)+"KB）。このPDFを「PDFを開く」で読み込むと再編集できます。");
+ }catch(e){msg("PDF作成に失敗しました："+e.message);}
+};
+/* ---------- PDF読み込み（埋め込みデータ復元） ---------- */
+$("openPdfBtn").onclick=()=>$("openPdf").click();
+$("openPdf").addEventListener("change",async ev=>{
+ const f=ev.target.files[0];ev.target.value="";if(!f)return;
+ try{
+  const buf=new Uint8Array(await f.arrayBuffer());
+  const text=new TextDecoder("latin1").decode(buf);
+  const m=text.match(/NIPPO_DATA_V1:([A-Za-z0-9+/=]+):END/);
+  if(!m){msg("このPDFには日報データが埋め込まれていません（このツールで作成したPDFを開いてください）。");return;}
+  const json=new TextDecoder().decode(Uint8Array.from(atob(m[1]),c=>c.charCodeAt(0)));
+  const parsed=JSON.parse(json);
+  if(!parsed||parsed.app!=="nippo"){msg("日報データの形式が違います。");return;}
+  apply(parsed.data);
+  $("filename").value=f.name;nameTouched=true;
+  draw();save();
+  msg("読み込みました。修正して「PDFを作成」で再出力できます。");
+ }catch(e){msg("読み込みに失敗しました："+e.message);}
+});
+/* ---------- 初期化 ---------- */
+(function init(){
+ let last=null;
+ try{last=JSON.parse(localStorage.getItem("nippo.last")||"null");}catch(e){}
+ if(last)apply(last);
+ if(!$("f_date").value)$("f_date").value=todayStr();
+ if(!$("f_koushu").value)$("f_koushu").value="地盤調査";
+ if(!$("f_workDays").value)$("f_workDays").value="1";
+ refresh();
+})();
+</script>
+</body>
+</html>
