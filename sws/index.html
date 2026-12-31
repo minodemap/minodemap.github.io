@@ -376,16 +376,15 @@ function autoSoil(){
    else if(row.nsw>=50)row.soil='砂質土';
    else row.soil='粘性土';
   });
-  // 盛土: surface continuous loose/self layer, fill holes, extend while loose continues
-  let fillEnd=-1;
-  for(let i=0;i<r.rows.length;i++){
-   const row=r.rows[i];
-   const loose=row.isSelf||row.nsw<80;
-   if(loose)fillEnd=i;
-   else if(i>0&&fillEnd===i-1&&i+1<r.rows.length&&(r.rows[i+1].isSelf||r.rows[i+1].nsw<80))fillEnd=i;
-   else if(row.depth>150)break;
-   if(row.depth>300)break;
+  // 盛土: 砂時計 - surface hard, waist soft, below hardens
+  let fillEnd=-1,waist=-1,waistVal=1e9;
+  r.rows.forEach((row,i)=>{if(row.depth<=300){const v=row.isSelf?0:row.nsw;if(v<waistVal){waistVal=v;waist=i;}}});
+  if(waist>0&&waistVal<50){
+   const above=r.rows.slice(0,waist).some(x=>!x.isSelf&&x.nsw>=50);
+   const below=r.rows.slice(waist+1,waist+5).some(x=>!x.isSelf&&x.nsw>=80);
+   if(above&&below)fillEnd=waist;
   }
+  if(fillEnd<0){for(let i=0;i<r.rows.length;i++){const row=r.rows[i];if(row.depth>300)break;if(row.isSelf||row.nsw<80)fillEnd=i;else if(i>0&&fillEnd===i-1&&i+1<r.rows.length&&(r.rows[i+1].isSelf||r.rows[i+1].nsw<80))fillEnd=i;else if(row.depth>150)break;}}
   r.rows.forEach((row,i)=>{
    if(i<=fillEnd)row.soil=row.soil.replace('土','盛土');
    row.auto=row.soil!==row.origSoil;
