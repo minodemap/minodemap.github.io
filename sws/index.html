@@ -222,6 +222,26 @@ function renderPage(r,idx,start){
 </th></tr>
   ${trs}</table></div>`;
 }
+async function ocrPage(page){
+ if(!window.Tesseract){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+ const vp=page.getViewport({scale:2});
+ const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
+ await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+ const {data}=await Tesseract.recognize(cv,'jpn+eng');
+ return data.text;
+}
+function rowsFromText(all,point){
+ const rows=[];
+ all.split(/\n/).forEach(line=>{
+  const m=line.match(/(\d+\.\d\d)\s+(\d+)\s+([\d.]+)\s+(\d+)\s+(\d+)/);
+  if(!m)return;
+  const depth=Math.round(parseFloat(m[1])*100),load=Math.round(parseFloat(m[3])*100),na=+m[4],nsw=+m[5];
+  if(depth<=0||depth>5000)return;
+  rows.push({depth,load,isSelf:na===0,na,nsw,soil:'粘性土',obs:'',code:'J99',blows:0});
+ });
+ rows.sort((a,b)=>a.depth-b.depth);
+ return rows;
+}
 async function parseReportPDF(buf,name){
  if(!window.pdfjsLib){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});
   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}
@@ -232,8 +252,8 @@ async function parseReportPDF(buf,name){
   const tc=await page.getTextContent();
   const items=tc.items.map(it=>({x:it.transform[4],y:it.transform[5],t:it.str})).filter(i=>i.t.trim());
   const all=items.map(i=>i.t).join(' ');
-  const pm=all.match(/測点番号\s*0*(\d+)/); if(!pm)continue;
-  const point=+pm[1];
+  const pm=all.match(/測点番号\s*0*(\d+)/);
+  const point=pm?+pm[1]:pn;
   const kbm=(all.match(/ＫＢＭ\s*(-?[\d.]+)/)||[])[1]||'';
   const water=(all.match(/ＧＬ-([\d.]+)/)||[])[1]||'';
   const rows=[];
@@ -254,6 +274,7 @@ async function parseReportPDF(buf,name){
    rows.push({depth,load,isSelf:na===0,na,nsw,soil,obs,code:'J99',blows:0});
   });
   rows.sort((a,b)=>a.depth-b.depth);
+  if(!rows.length){const t=await ocrPage(page);rows.push(...rowsFromText(t,point));}
   if(rows.length)out.push({name,header:['000','000','000','0001',String(point),'26','01','10','09','00'],rows,finalDepth:rows[rows.length-1].depth,kbm,kbmType:'KBM',water});
  }
  if(!out.length)throw new Error(name+': 報告書として読めませんでした');
