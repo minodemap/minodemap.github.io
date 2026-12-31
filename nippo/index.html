@@ -33,7 +33,7 @@ canvas{width:100%;height:auto;border:1px solid #b9c4d4;background:#fff}
 <header>
 <img src="../tools/icon.svg" alt="MINODE" onerror="this.style.display='none'">
 <div><h1>業務日報作成</h1><p>㈱みので建設 — 入力してPDFを出力。出力したPDFは「開く」から読み込むと再編集できます</p></div>
-<span class="ver">2027-01-01版12</span>
+<span class="ver">2027-01-01版13</span>
 </header>
 <main>
 <div id="form"></div>
@@ -198,8 +198,9 @@ function R(x,y,w,h,opt){
 }
 function T(x,y,w,h,text,opt){
  opt=opt||{};if(text==null||text==="")return;
- let size=opt.size||11;
- const setFont=()=>{ctx.font=(opt.bold?"bold ":"")+(size*S)+"px 'Yu Gothic','Hiragino Kaku Gothic ProN',Meiryo,sans-serif";};
+ let size=opt.size||9;
+ const fam=opt.hg?"'HGPゴシックE','HGPGothicE','Yu Gothic','Hiragino Kaku Gothic ProN',Meiryo,sans-serif":"'Yu Gothic','Hiragino Kaku Gothic ProN',Meiryo,sans-serif";
+ const setFont=()=>{ctx.font="bold "+(size*S)+"px "+fam;};
  setFont();
  let lines=[];
  const wrap=()=>{
@@ -226,12 +227,12 @@ function C(x,y,w,h,text,opt){R(x,y,w,h,opt);T(x,y,w,h,text,opt);}
 // 有・無：記入あれば「有」だけ、無記入・無なら「無」だけ
 function choiceCell(x,y,w,h,val,hasEntry){
  R(x,y,w,h);
- T(x,y,w,h,(val==="有"||hasEntry)?"有":"無",{size:11});
+ T(x,y,w,h,(val==="有"||hasEntry)?"有":"無",{size:9});
 }
 function ampmCell(x,y,w,h,val){
  R(x,y,w,h);
  // ○付けではなく、該当するAM／PMだけを書く
- if(val==="AM"||val==="PM"||val==="AM・PM")T(x,y,w,h,val,{size:11});
+ if(val==="AM"||val==="PM"||val==="AM・PM")T(x,y,w,h,val,{size:7.9});
 }
 function fmtDate(s){
  if(!s)return "";
@@ -249,35 +250,35 @@ function gridCols(y,h,from){
 function draw(){
  const d=collect();
  ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
- T(0,30,595.48,48,"【　業　務　日　報　】",{size:21,bold:true});
- const L=(y,h,t,size)=>C(X0,y,COL[1]-X0,h,t,{size:size||11,fit:true});
+ T(0,30,595.48,48,"【　業　務　日　報　】",{size:20.2});
+ const L=(y,h,t,size)=>C(X0,y,COL[1]-X0,h,t,{size:size||9,fit:true});
  // 工事名・住所 83-122
  L(83,39.4,"工事名");
- C(COL[1],83,287-COL[1],39.4,d.kouji,{size:13.5});
- C(287,83,75,39.4,"住所",{size:11});
- C(362,83,X1-362,39.4,d.address,{size:11});
+ C(COL[1],83,287-COL[1],39.4,d.kouji,{size:11.2});
+ C(287,83,75,39.4,"住所",{size:9});
+ C(362,83,X1-362,39.4,d.address,{size:9});
  // 元請・担当者・立会者・工種 122-162
  L(122.4,39.4,"元請");
- C(COL[1],122.4,287-COL[1],39.4,d.motouke,{size:13.5});
- C(287,122.4,75,19.7,"担当者",{size:11});
- C(362,122.4,97,19.7,d.tantou?d.tantou+"　　　氏":"",{size:11});
- C(459,122.4,X1-459,19.7,"工種",{size:11});
- C(287,142.1,75,19.7,"立会者",{size:11});
- C(362,142.1,97,19.7,d.tachiai?d.tachiai+"　　　氏":"",{size:11});
- C(459,142.1,X1-459,19.7,d.koushu||"地盤調査",{size:11});
+ C(COL[1],122.4,287-COL[1],39.4,d.motouke,{size:11.2});
+ C(287,122.4,75,19.7,"担当者",{size:9});
+ C(362,122.4,97,19.7,d.tantou?d.tantou+"　　　氏":"",{size:9});
+ C(459,122.4,X1-459,19.7,"工種",{size:9});
+ C(287,142.1,75,19.7,"立会者",{size:9});
+ C(362,142.1,97,19.7,d.tachiai?d.tachiai+"　　　氏":"",{size:9});
+ C(459,142.1,X1-459,19.7,d.koushu||"地盤調査",{size:9});
  // 日付・稼働日 162-187
  L(161.8,25.4,"日付");
- C(COL[1],161.8,233-COL[1],25.4,fmtDate(d.date),{size:11});
- C(233,161.8,129.5,25.4,"～　　"+fmtDate(d.dateEnd||d.date),{size:11});
- C(362.5,161.8,42.5,25.4,"【稼働日】",{size:10.5,bold:true,fit:true});
- C(405,161.8,X1-405,25.4,d.workDays||"1",{size:11});
+ C(COL[1],161.8,233-COL[1],25.4,fmtDate(d.date),{size:9});
+ C(233,161.8,129.5,25.4,"～　　"+fmtDate(d.dateEnd||d.date),{size:9});
+ C(362.5,161.8,42.5,25.4,"【稼働日】",{size:9,fit:true});
+ C(405,161.8,X1-405,25.4,d.workDays||"1",{size:9});
  // 職長 187-226（名前・AMPM／メンバー期間）
  L(187.2,38.9,"職長");
- C(COL[1],187.2,COL[2]-COL[1],19.7,d.leader,{size:11});
+ C(COL[1],187.2,COL[2]-COL[1],19.7,d.leader,{size:9});
  ampmCell(COL[1],206.9,COL[2]-COL[1],19.2,d.leaderAmpm);
  for(let i=1;i<=4;i++){
   C(COL[i+1],187.2,COL[i+2]-COL[i+1],19.7,"",{});
-  C(COL[i+1],206.9,COL[i+2]-COL[i+1],19.2,d["member"+i+"Period"]||"　月　日～　月　日",{size:9.5});
+  C(COL[i+1],206.9,COL[i+2]-COL[i+1],19.2,d["member"+i+"Period"]||"　月　日～　月　日",{size:7.9});
  }
  if(d.leaderPeriod)T(COL[1],187.2,COL[2]-COL[1],19.7,"",{});
  // メンバー 226-280（名前／AMPM）
@@ -285,29 +286,29 @@ function draw(){
  for(let i=0;i<5;i++){
   const name=i===0?"":d["member"+i];
   const ampm=i===0?"":d["member"+i+"Ampm"];
-  C(COL[i+1],226.1,COL[i+2]-COL[i+1],27.3,name,{size:11});
+  C(COL[i+1],226.1,COL[i+2]-COL[i+1],27.3,name,{size:9});
   if(ampm)ampmCell(COL[i+1],253.4,COL[i+2]-COL[i+1],26.9,ampm);
   else C(COL[i+1],253.4,COL[i+2]-COL[i+1],26.9,"",{});
  }
  // 使用機械 280-339
  L(280.3,58.6,"使用機械");
  gridCols(280.3,19.7);gridCols(300,19.2);gridCols(319.2,19.7);
- T(COL[1],280.3,COL[2]-COL[1],19.7,d.machine,{size:11,bold:true});
- T(COL[2],280.3,COL[3]-COL[2],19.7,d.machine2,{size:11,bold:true});
- T(COL[1],319.2,COL[2]-COL[1],19.7,fmtDateShort(d.date),{size:9.5});
+ T(COL[1],280.3,COL[2]-COL[1],19.7,d.machine,{size:9,hg:true});
+ T(COL[2],280.3,COL[3]-COL[2],19.7,d.machine2,{size:9,hg:true});
+ T(COL[1],319.2,COL[2]-COL[1],19.7,fmtDateShort(d.date),{size:7.9});
  // 車両 339-378
  L(338.9,39.3,"車両");
  gridCols(338.9,19.7);gridCols(358.6,19.6);
- T(COL[1],338.9,COL[2]-COL[1],19.7,d.vehicle,{size:11,bold:true});
- T(COL[2],338.9,COL[3]-COL[2],19.7,d.vehicle2,{size:11,bold:true});
- T(COL[1],358.6,COL[2]-COL[1],19.6,fmtDateShort(d.date),{size:9.5});
+ T(COL[1],338.9,COL[2]-COL[1],19.7,d.vehicle,{size:9,hg:true});
+ T(COL[2],338.9,COL[3]-COL[2],19.7,d.vehicle2,{size:9,hg:true});
+ T(COL[1],358.6,COL[2]-COL[1],19.6,fmtDateShort(d.date),{size:7.9});
  // 依頼ポイント数 378-417
- L(378.2,38.9,"依頼ポイント数",8);
+ L(378.2,38.9,"依頼ポイント数",7.2);
  gridCols(378.2,19.7);gridCols(397.9,19.2);
  // 依頼ポイント数セルは真ん中の横線を消す（白で塗ってから枠と文字）
  ctx.fillStyle="#fff";ctx.fillRect((COL[1]+1)*S,(397.9-1)*S,(COL[2]-COL[1]-2)*S,2*S);
  R(COL[1],378.2,COL[2]-COL[1],38.9);
- T(COL[1],378.2,COL[2]-COL[1],38.9,d.reqPoints?d.reqPoints+"Ｐ":"",{size:17,bold:true,color:"#000"});
+ T(COL[1],378.2,COL[2]-COL[1],38.9,d.reqPoints?d.reqPoints+"Ｐ":"",{size:14.5,color:"#000"});
  // 変更 417-437
  L(417.1,19.7,"変更");
  choiceCell(COL[1],417.1,COL[2]-COL[1],19.7,d.change);
@@ -315,32 +316,32 @@ function draw(){
  // SDS・ハツリ 437-476
  L(436.8,39.4,"ＳＤＳ");
  choiceCell(COL[1],436.8,276.5-COL[1],39.4,d.sds);
- C(276.5,436.8,96.5,39.4,"ハツリ　　　➡",{size:11});
- C(373,436.8,X1-373,39.4,(d.hatsuriPoints||"")+"Ｐ",{size:19});
+ C(276.5,436.8,96.5,39.4,"ハツリ　　　➡",{size:9});
+ C(373,436.8,X1-373,39.4,(d.hatsuriPoints||"")+"Ｐ",{size:15.7});
  // 追加ポイント・実施ポイント数 476-515
- L(476.2,38.8,"追加ポイント",8.5);
+ L(476.2,38.8,"追加ポイント",8.3);
  R(COL[1],476.2,276.5-COL[1],38.8);
- T(COL[1],476.2,276.5-COL[1],38.8,((d.addPointsChoice==="有"||d.addPoints)?"有":"無")+"　　　　　➡",{size:11});
- C(276.5,476.2,53.5,38.8,"実施ポイント数",{size:8});
- C(330,476.2,X1-330,38.8,d.execPoints?d.execPoints+"P":"",{size:18,bold:true,color:"#000"});
+ T(COL[1],476.2,276.5-COL[1],38.8,((d.addPointsChoice==="有"||d.addPoints)?"有":"無")+"　　　　　➡",{size:9});
+ C(276.5,476.2,53.5,38.8,"実施ポイント数",{size:7});
+ C(330,476.2,X1-330,38.8,d.execPoints?d.execPoints+"P":"",{size:15.7,color:"#000"});
  // バラシ・遠方費・燃料伝票 515-554
  L(515,39.4,"バラシ");
  choiceCell(COL[1],515,COL[2]-COL[1],39.4,d.barashi);
- C(179.5,515,53.5,39.4,"遠方費",{size:11});
+ C(179.5,515,53.5,39.4,"遠方費",{size:9});
  choiceCell(233,515,416-233,39.4,d.enpou);
- C(416,515,54,39.4,"燃料伝票",{size:11});
+ C(416,515,54,39.4,"燃料伝票",{size:9});
  R(470,515,X1-470,19.7);R(470,534.7,X1-470,19.7);
- T(470,515,X1-470,19.7,(d.fuel==="有"||d.fuelSheets)?"有":"無",{size:11});
- T(470,534.7,X1-470,19.7,"（"+(d.fuelSheets||"")+"）枚",{size:11});
+ T(470,515,X1-470,19.7,(d.fuel==="有"||d.fuelSheets)?"有":"無",{size:9});
+ T(470,534.7,X1-470,19.7,"（"+(d.fuelSheets||"")+"）枚",{size:9});
  // 追加請求事項 554-594
- C(X0,554.4,86.2,39.4,"追加請求事項",{size:11});
- C(115,554.4,X1-115,39.4,d.addClaim,{size:11,align:"left"});
+ C(X0,554.4,86.2,39.4,"追加請求事項",{size:9});
+ C(115,554.4,X1-115,39.4,d.addClaim,{size:9,align:"left"});
  // 備考・自由欄 594-817
  R(X0,593.8,X1-X0,817.4-593.8);
- T(X0,593.8,60,22,"備考",{size:11});
- T(X0+54,593.8,351-(X0+54),25.4,d.biko,{size:11,align:"left",valign:"top"});
- C(351,593.8,X1-351,25.4,d.biko2,{size:11,align:"left"});
- T(X0+6,625,X1-X0-12,817.4-631,d.freeMemo,{size:12,align:"left",valign:"top"});
+ T(X0,593.8,60,22,"備考",{size:9});
+ T(X0+54,593.8,351-(X0+54),25.4,d.biko,{size:9,align:"left",valign:"top"});
+ C(351,593.8,X1-351,25.4,d.biko2,{size:9,align:"left"});
+ T(X0+6,625,X1-X0-12,817.4-631,d.freeMemo,{size:9,align:"left",valign:"top"});
  // 外枠を太く
  R(X0,83,X1-X0,817.4-83,{lw:1.4});
 }
