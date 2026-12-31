@@ -46,7 +46,7 @@ td.soil{cursor:pointer;background:#fffbe6}
 </style></head><body>
 <header><img class="logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALAAAACwCAYAAACvt+ReAAAFTUlEQVR4nO3WvZUbRxBF4Vq4zEAhKBZmIIOxraEMFItC2Axkk4YOSRzsYDDT0z/1Xt3PJB1M1d06/fbHt3++ByDq9vH+9W31jwBa3SIiiBiKPt6/vt1W/wjgil8Bc4Wh5Gevt61/BDK77/TTE4KIkdljn7yBIW0zYK4wMtrq8ukFJmJk8qzH3ScEESODvQ55A0Pay4C5wljpVX+HLjARY4Uj3R1+QhAxZjraG29gSDsVMFcYM5zp7PQFJmKMdLavpicEEWOElq54A0Nac8BcYfTU2tOlC0zE6OFKR5efEESMK672wxsY0roEzBVGix7ddLvARIwzevXS9QlBxDiiZye8gSGte8BcYezp3ceQC0zE2DKii2FPCCLGvVE98AaGtKEBc4URMbaD4ReYiGsbvf8pTwgirmnG3nkDQ9q0gLnCtcza99QLTMQ1zNzz9CcEEXubvV/ewJC2JGCusKcVe112gYnYy6p9Ln1CELGHlXvkDQxpywPmCmtbvb/lAUesHwLaZNhbioAjcgwDx2XZV5qAgRapAs7yV419mfaUKuCIXMPBZ9n2ky7giHxDwv8y7iVlwMBRaQPO+NdeWdZ9pA04Iu/Qqsm8h9QBR+QeXgXZ558+YGCPRMDZr4ArhblLBByhMUwnKvOWCThCZ6jqlOYsFTDwSC5gpeugSG2+cgFH6A1ZheJcJQOO0Bx2ZqrzlA0YiBAPWPVqZKM8R+mAI7SHn4H6/OQDjtBfwioOc7MIGHXZBOxwTWZymZdNwBE+SxnNaU5WAUd4LWcEt/nYBYxaLAN2uzK9OM7FMuAIz2Vd4ToP24AjfJd2lvMcrAOGP/uAna/PEe7fbx9whP8Sn6nw3SUCjqixzHtVvrdMwPBUKuAqV6nKd0YUCzjCf7nu3/eoXMARvkt2/a49JQOGj7IBu10rt+85qmzAET5Ld/mOFqUDjtBfvvrvv6p8wNBGwKF7xVR/d0/lBxAR8eXPv76v/g2t/vv379I75AJDWvmAla9vhP7vv6p0wC7Ld/mOFmUDdlu62/ccVTZgeCgZsOu1cv2uPeUCdl+y+/c9KhVwleVW+c6IYgHDT5mAK12liDrfWyLgKst8VOG77QOusMQ97t9vHzC8WQfsfn2Ocp6DbcDOS2vhOg/LgF2XdZXjXCwDRh12ATtemZ7c5mMVsNtyRnGak03ATkuZwWVeNgGjJouAXa7JbA5zkw/YYQkrqc9POmD14WehPEfpgAHZgJWvRkaq85QMWHXY2SnOVS5gxSErUZuvXMDAPamA1a6DKqU5ywSsNFQHKvOWCFhlmG4U5i4RMPBM+oAVroCz7PNPHXD24VWReQ9pA848tIqy7iNtwMARKQPO+tdeXca9pAs445DwW7b9pAo423CwLdOeUgUMnJUm4Ex/1Xgty75SBJxlGDgnw96WB5xhCGi3en/LAwauWBrw6r9e9LFyj8sCJl4vq/a5JGDi9bRir7yBIW16wFxfb7P3OzVg4q1h5p6nBUy8tczaN29gSJsSMNe3phl7Hx4w8dY2ev9DAyZeRIztgDcwpA0LmOuLe6N6GBIw8WLLiC66B0y82NO7D97AkNY1YK4vjujZSbeAiRdn9OqlS8DEixY9uuENDGmXA+b64oqr/VwKmHjRw5WOmgMmXvTU2hNvYEhrCpjrixFaujodMPFipLN9nQqYeDHDmc54A0Pa4YC5vpjpaG+HAiZerHCku5cBEy9WetUfb2BI2w2Y64sM9jp8GjDxIpNnPW4GTLzIaKtL3sCQ9ilgri8ye+zztvefQEb3nd62/hHI7mevvIEh7S2C6wtdPwCOob0G6SlEmwAAAABJRU5ErkJggg==" alt=""><h1>検証中 SWSデータ出力システム</h1></header>
 <main>
-<div id="drop" style="padding:8px">GTD / g25ファイルを画面にドロップ（複数可）またはクリックして選択<input type="file" id="file" accept=".GTD,.gtd,.g25,.G25" multiple hidden></div>
+<div id="drop" style="padding:8px">GTD / g25 / 報告書PDFを画面にドロップ（複数可）またはクリックして選択<input type="file" id="file" accept=".GTD,.gtd,.g25,.G25" multiple hidden></div>
 <button id="print" disabled>印刷 / PDF保存</button>
 <button id="g25" disabled>.g25を保存</button>
 <button id="clear" disabled>データをクリア</button>
@@ -222,6 +222,43 @@ function renderPage(r,idx,start){
 </th></tr>
   ${trs}</table></div>`;
 }
+async function parseReportPDF(buf,name){
+ if(!window.pdfjsLib){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}
+ const doc=await pdfjsLib.getDocument({data:buf}).promise;
+ const out=[];
+ for(let pn=1;pn<=doc.numPages;pn++){
+  const page=await doc.getPage(pn);
+  const tc=await page.getTextContent();
+  const items=tc.items.map(it=>({x:it.transform[4],y:it.transform[5],t:it.str})).filter(i=>i.t.trim());
+  const all=items.map(i=>i.t).join(' ');
+  const pm=all.match(/測点番号\s*0*(\d+)/); if(!pm)continue;
+  const point=+pm[1];
+  const kbm=(all.match(/ＫＢＭ\s*(-?[\d.]+)/)||[])[1]||'';
+  const water=(all.match(/ＧＬ-([\d.]+)/)||[])[1]||'';
+  const rows=[];
+  const lines={};
+  items.forEach(i=>{const k=Math.round(i.y/3);(lines[k]=lines[k]||[]).push(i);});
+  Object.values(lines).forEach(li=>{
+   li.sort((a,b)=>a.x-b.x);
+   const txt=li.map(i=>i.t).join(' ');
+   const m=txt.match(/^(\d+\.\d\d)\s+(\d+)\s+([\d.]+)\s+(\d+)\s+(\d+)/);
+   if(!m)return;
+   const depth=Math.round(parseFloat(m[1])*100),load=Math.round(parseFloat(m[3])*100),na=+m[4],nsw=+m[5];
+   const obs=txt.includes('ガリガリ')?'ｶﾞﾘｶﾞﾘ':txt.includes('ジャリジャリ')?'ｼﾞｬﾘｼﾞｬﾘ':'';
+   const nums=txt.match(/[\d.]+/g)||[];
+   const convN=parseFloat(nums[nums.length-2]);
+   const clayN=Math.floor((3*parseFloat(m[3])+0.05*nsw)*10)/10;
+   let soil=Math.abs(convN-clayN)<0.15?'粘性土':'砂質土';
+   if(obs==='ｶﾞﾘｶﾞﾘ'&&soil==='砂質土')soil='礫質土';
+   rows.push({depth,load,isSelf:na===0,na,nsw,soil,obs,code:'J99',blows:0});
+  });
+  rows.sort((a,b)=>a.depth-b.depth);
+  if(rows.length)out.push({name,header:['000','000','000','0001',String(point),'26','01','10','09','00'],rows,finalDepth:rows[rows.length-1].depth,kbm,kbmType:'KBM',water});
+ }
+ if(!out.length)throw new Error(name+': 報告書として読めませんでした');
+ return out;
+}
 async function handle(files){
   const hasGTD=files.some(f=>/\.gtd$/i.test(f.name));
   const hasG25=files.some(f=>/\.g25$/i.test(f.name));
@@ -238,8 +275,10 @@ async function handle(files){
   results=[];const msgs=[];
   for(const f of files){
     try{const buf=await f.arrayBuffer();
-      const text=new TextDecoder('shift_jis').decode(buf);
-      results.push(/\.g25$/i.test(f.name)?parseG25(text,f.name):parseGTD(text,f.name));msgs.push(f.name+' OK');
+      if(/\.pdf$/i.test(f.name)){results.push(...await parseReportPDF(buf,f.name));}
+      else{const text=new TextDecoder('shift_jis').decode(buf);
+      results.push(/\.g25$/i.test(f.name)?parseG25(text,f.name):parseGTD(text,f.name));}
+      msgs.push(f.name+' OK');
     }catch(e){msgs.push(e.message);}
   }
   results.sort((a,b)=>+a.header[4]-+b.header[4]);
