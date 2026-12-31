@@ -20,6 +20,7 @@ table{border-collapse:collapse;width:100%;table-layout:fixed}
 th{font-size:10px;white-space:normal}td,th{border:1px solid #000;padding:2px 1px;font-size:12px;text-align:center;height:16px;white-space:nowrap;overflow:hidden}
 .title{font-size:16px;padding:6px}
 td.colcell{padding:0;overflow:hidden}
+td.obs{font-size:10px;white-space:normal;word-break:break-all}
 .pagehead{display:flex;align-items:center;gap:14px;border-bottom:3px solid #123a7a;padding:4px 2px 8px;margin-bottom:6px}
 .pagehead .mark{width:44px;height:44px;background:linear-gradient(135deg,#0b2a5b 0 45%,#1a5fb4 45% 70%,#0b2a5b 70%);clip-path:polygon(0 0,100% 0,70% 45%,100% 100%,0 100%,25% 50%)}
 .pagehead h2{margin:0;color:#123a7a;font-size:24px;letter-spacing:2px}
@@ -181,7 +182,7 @@ function render(r,idx){
 <tr><td class="sub" style="text-align:left">${date}</td><td class="sub" style="text-align:left">緯度 ${esc(metaVal('m-lat'))}</td><td class="sub">経度 ${esc(metaVal('m-lon'))}</td><td class="sub">天候 ${esc(metaVal('m-weather'))}</td></tr>
 <tr><td class="sub" style="text-align:left">シリアル番号 ${esc(metaVal('m-serial'))}</td><td class="sub" style="text-align:left">調査機器 ${esc(metaVal('m-machine'))}</td><td class="sub" colspan="2"></td></tr></table>
 <span class="mode">MODE ${r.mode}</span>
-<table><colgroup><col style="width:7%"><col style="width:6%"><col style="width:6%"><col style="width:8%"><col style="width:8%"><col style="width:7%"><col style="width:8%"><col style="width:10%"><col style="width:7%"><col style="width:8%"><col style="width:25%"></colgroup><tr><th>貫入深さ<br>D<br>[m]</th><th>荷重<br>Wsw<br>(kN)</th><th>荷重<br>Wsw<br>(kgf)</th>
+<table><colgroup><col style="width:7%"><col style="width:6%"><col style="width:6%"><col style="width:8%"><col style="width:8%"><col style="width:7%"><col style="width:8%"><col style="width:13%"><col style="width:7%"><col style="width:8%"><col style="width:22%"></colgroup><tr><th>貫入深さ<br>D<br>[m]</th><th>荷重<br>Wsw<br>(kN)</th><th>荷重<br>Wsw<br>(kgf)</th>
   <th>半回転数<br>Na</th><th>1mあたり<br>半回転数<br>Nsw</th><th>土質</th><th>換算Ｎ値</th><th>観察</th><th class="qacell">換算<br>qa</th><th class="colcell">推定<br>柱状図</th>
   <th style="position:relative;text-align:left;font-size:9px">
 <span style="position:absolute;left:1%">荷重</span>
