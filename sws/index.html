@@ -188,7 +188,7 @@ function metaVal(id){const e=document.getElementById(id);return e?e.value:'';}
 function esc(s){return String(s).replace(/[&<>"]/g,'');}
 function render(r,idx){
   const h=r.header;
-  const code=`${h[0]}-${h[1]}-${h[2]}-${h[3]}`.slice(-8);
+  const code=`${h[2]} ${h[3]} ${h[4]}`;
   const date=`20${h[5]}年 ${+h[6]}月${+h[7]}日　${h[8]}:${h[9]}～${r.endTime}`;
   let trs='';
   const totalRows=Math.max(40,r.rows.length);
