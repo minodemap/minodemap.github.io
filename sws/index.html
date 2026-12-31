@@ -64,22 +64,23 @@ function parseGTD(text,name){
         if(hi>lo)iv.push({...s,start:lo,end:hi});}
       else if(prev<s.end&&s.end<=d)iv.push({...s});
     }
-    const self=iv.filter(s=>s.val==='JTN').reduce((a,s)=>a+s.end-s.start,0);
-    const na=iv.filter(s=>s.val!=='JTN').reduce((a,s)=>a+Math.floor(parseFloat(s.val)),0);
     const blows=iv.filter(s=>s.code[0]==='D').reduce((a,s)=>a+ +s.code.slice(1),0);
-    const dist={};iv.forEach(s=>dist[s.code]=(dist[s.code]||0)+s.end-s.start);
-    const pDist=(dist.P02||0)+(dist.P03||0);
-    const soil=pDist>=(d-prev)/2?'砂質土':'粘性土';
-    let code;
-    if(blows>0)code='D'+String(blows).padStart(2,'0');
-    else if(pDist>=(d-prev)/2)code=(dist.P03||0)>=(dist.P02||0)?'P03':'P02';
-    else{const j=['J00','J01','J02','J03'].filter(c=>(dist[c]||0)>=10)
-      .sort((a,b)=>dist[b]-dist[a])[0];code=j||'J99';}
-    const isSelf=self>=13;
+    const data=iv.filter(s=>s.code[0]!=='D');
+    const selfDist=data.filter(s=>s.val==='JTN').reduce((a,s)=>a+s.end-s.start,0);
+    const rotDist=data.filter(s=>s.val!=='JTN').reduce((a,s)=>a+s.end-s.start,0);
+    const isSelf=selfDist>=rotDist&&selfDist>0;
+    const sel=data.filter(s=>isSelf?s.val==='JTN':s.val!=='JTN');
+    const na=data.filter(s=>s.val!=='JTN').reduce((a,s)=>a+Math.floor(parseFloat(s.val)),0);
     let load=100;
-    if(isSelf){const lc={};iv.filter(s=>s.val==='JTN')
-      .forEach(s=>lc[s.load]=(lc[s.load]||0)+s.end-s.start);
+    if(isSelf){const lc={};sel.forEach(s=>lc[s.load]=(lc[s.load]||0)+s.end-s.start);
       load=+Object.keys(lc).sort((a,b)=>lc[b]-lc[a]||a-b)[0];}
+    const oc={};sel.forEach((s,i)=>{const c=s.code==='J06'?'J99':s.code;
+      oc[c]=oc[c]||{d:0,first:i};oc[c].d+=s.end-s.start;});
+    let code=Object.keys(oc).sort((a,b)=>oc[b].d-oc[a].d||oc[a].first-oc[b].first)[0]||'J99';
+    if(blows>0)code='D'+String(blows).padStart(2,'0');
+    const sc={};sel.forEach((s,i)=>{const soil=(s.code==='P02'||s.code==='P03')?'砂質土':'粘性土';
+      sc[soil]=sc[soil]||{d:0,first:i};sc[soil].d+=s.end-s.start;});
+    const soil=Object.keys(sc).sort((a,b)=>sc[b].d-sc[a].d||sc[a].first-sc[b].first)[0]||'粘性土';
     const nsw=isSelf?0:Math.floor(na*100/(d-prev));
     const wkn=load/100;
     const nval=soil==='砂質土'?2*wkn+0.067*nsw:3*wkn+0.05*nsw;
