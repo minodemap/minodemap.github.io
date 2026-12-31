@@ -164,7 +164,6 @@ function render(r,idx){
   }
   const opts=r.rows.map(row=>`<option value="${row.depth}">${(row.depth/100).toFixed(2)}m</option>`).join('');
   return `<div class="page"><div class="pagehead"><div class="mark"></div><h2>スクリューウエイト貫入試験結果</h2><span class="pno">P ${idx+1}</span></div><span class="mode">MODE ${r.mode}</span>
-  <span class="ggraph">G<small>graph</small></span>
   <table><colgroup><col style="width:8%"><col style="width:7%"><col style="width:7%"><col style="width:9%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:11%"><col style="width:6%"><col style="width:26%"></colgroup><tr><td class="title" colspan="8">ジオカルテ　サウンディング試験結果　[25cmまるめ ]</td><td class="title">P ${idx+1}</td></tr>
   <tr><td class="sub" colspan="6">試験コード ${code}</td><td class="sub" colspan="3">最終貫入深さ　${(r.finalDepth/100).toFixed(2)}ｍ</td></tr>
   <tr><td class="sub" colspan="6">${date}</td><td class="sub" colspan="3">測点番号　${+h[4]}</td></tr>
