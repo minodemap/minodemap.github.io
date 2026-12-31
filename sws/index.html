@@ -274,7 +274,7 @@ async function parseReportPDF(buf,name){
    rows.push({depth,load,isSelf:na===0,na,nsw,soil,obs,code:'J99',blows:0});
   });
   rows.sort((a,b)=>a.depth-b.depth);
-  if(!rows.length){const t=await ocrPage(page);rows.push(...rowsFromText(t,point));}
+  if(!rows.length){const t=await ocrPage(page);rows.push(...rowsFromText(t,point));window.ocrUsed=true;}
   rows.forEach((row,i)=>recompute(row,i?rows[i-1].depth:0));
   if(rows.length)out.push({name,endTime:'',mode:'03',header:['000','000','000','0001',String(point),'26','01','10','09','00'],rows,finalDepth:rows[rows.length-1].depth,kbm,kbmType:'KBM',water});
  }
@@ -313,7 +313,7 @@ async function handle(files){
   }
   results.sort((a,b)=>+a.header[4]-+b.header[4]);
   redraw();
-  document.getElementById('msg').textContent=msgs.join(' / ');
+  document.getElementById('msg').innerHTML=msgs.join(' / ')+(window.ocrUsed?'<br><b style="color:#c00">OCRで読み取りました。数値が間違っている可能性があるため、元の報告書と照らし合わせて確認してください。</b>':'');window.ocrUsed=false;
   document.getElementById('print').disabled=!results.length;
   document.getElementById('g25').disabled=!results.length;
   document.getElementById('clear').disabled=!results.length;
