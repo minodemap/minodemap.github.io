@@ -56,6 +56,9 @@ td.soil{cursor:pointer;background:#fffbe6}
 <label>シリアル番号 <input id="m-serial" size="12"></label>
 <label>調査機器 <input id="m-machine" size="12" value="ジオカルテ"></label>
 <label>天候 <input id="m-weather" size="6"></label>
+<label>標高一括 <select id="bulk-type"><option>KBM</option><option>BM</option><option>GL</option></select> <input id="bulk-kbm" size="8"></label>
+<label>水位一括 GL- <input id="bulk-water" size="6"> m</label>
+<button type="button" onclick="bulkApply()">全測点に適用</button>
 </div>
 <div id="msg"></div>
 <div id="choice"></div>
@@ -222,6 +225,7 @@ async function handle(files){
 let selRange=null;
 let redrawTimer=null;
 function redrawKeep(){clearTimeout(redrawTimer);redrawTimer=setTimeout(()=>{const a=document.activeElement;const v=a?a.value:null;const st=a?a.selectionStart:null;redraw();},600);}
+function bulkApply(){const t=document.getElementById('bulk-type').value,k=document.getElementById('bulk-kbm').value,w=document.getElementById('bulk-water').value;results.forEach(r=>{r.kbmType=t;if(k!=='')r.kbm=k;if(w!=='')r.water=w;});redraw();}
 function redraw(){
   document.getElementById('out').innerHTML=results.map(render).join('');
   const cycle=['粘性土','砂質土','礫質土'];
