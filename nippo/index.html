@@ -33,7 +33,7 @@ canvas{width:100%;height:auto;border:1px solid #b9c4d4;background:#fff}
 <header>
 <img src="../tools/icon.svg" alt="MINODE" onerror="this.style.display='none'">
 <div><h1>業務日報作成</h1><p>㈱みので建設 — 入力してPDFを出力。出力したPDFは「開く」から読み込むと再編集できます</p></div>
-<span class="ver">2027-01-01版13</span>
+<span class="ver">2027-01-01版14</span>
 </header>
 <main>
 <div id="form"></div>
@@ -186,13 +186,16 @@ $("clearSite").onclick=()=>{
  d.date=todayStr();d.dateEnd="";d.leader=DEFAULT_LEADER;d.reqPoints="5";apply(d);nameTouched=false;refresh();msg("現場分をクリアしました（メンバー・機械・車両などは残しています）");
 };
 function msg(t){$("msg").textContent=t;}
-/* ---------- 描画（提出PDF実測レイアウト、単位pt） ---------- */
+/* ---------- 描画（提出PDF実測グリッド、単位pt） ---------- */
 const cv=$("cv"),ctx=cv.getContext("2d");
 const W=cv.width,H=cv.height,S=W/595.48;
-const X0=28.8,X1=566.4,COL=[28.8,83,179.5,276.5,373,470,566.4];
+// 本物提出PDFのセル矩形から実測したグリッド座標
+const X0=29.04,X1=566.68,COL=[29.04,83.24,179.91,276.60,373.29,469.98,566.68];
+let pdfOps=null; // PDF生成時は描画命令を記録してベクターPDFにする（文字選択可）
 function R(x,y,w,h,opt){
  opt=opt||{};
- ctx.strokeStyle="#000";ctx.lineWidth=(opt.lw||0.6)*S;
+ if(pdfOps){pdfOps.push({t:"r",x:x,y:y,w:w,h:h,lw:opt.lw||0.47});return;}
+ ctx.strokeStyle="#000";ctx.lineWidth=(opt.lw||0.47)*S;
  ctx.setLineDash(opt.dash?[3*S,3*S]:[]);
  ctx.strokeRect(x*S,y*S,w*S,h*S);ctx.setLineDash([]);
 }
@@ -218,10 +221,14 @@ function T(x,y,w,h,text,opt){
  while((lines.length*size*1.3>h-2||lines.some(l=>ctx.measureText(l).width>(w-4)*S))&&size>6){size-=0.5;setFont();wrap();}
  ctx.fillStyle=opt.color||"#000";ctx.textBaseline="middle";
  ctx.textAlign=opt.align||"center";
- const tx=(opt.align==="left"?x+4:(opt.align==="right"?x+w-4:x+w/2))*S;
+ const txPt=(opt.align==="left"?x+4:(opt.align==="right"?x+w-4:x+w/2));
  const lh=size*1.3;
- let ty=(opt.valign==="top"?y+lh/2+2:y+h/2-(lines.length-1)*lh/2)*S;
- for(const ln of lines){ctx.fillText(ln,tx,ty);ty+=lh*S;}
+ let tyPt=(opt.valign==="top"?y+lh/2+2:y+h/2-(lines.length-1)*lh/2)-0.8;
+ for(const ln of lines){
+  if(pdfOps)pdfOps.push({t:"x",text:ln,x:txPt,y:tyPt,size:size,align:opt.align||"center",width:ctx.measureText(ln).width/S});
+  else ctx.fillText(ln,txPt*S,tyPt*S);
+  tyPt+=lh;
+ }
 }
 function C(x,y,w,h,text,opt){R(x,y,w,h,opt);T(x,y,w,h,text,opt);}
 // 有・無：記入あれば「有」だけ、無記入・無なら「無」だけ
@@ -247,127 +254,186 @@ function fmtDateShort(s){
 function gridCols(y,h,from){
  for(let i=from||0;i<5;i++)R(COL[i+1],y,COL[i+2]-COL[i+1],h);
 }
+// 本物で点線になっている小段の境界（実線を白で消して点線を引く）
+function dottedH(x1,x2,y){
+ if(pdfOps){pdfOps.push({t:"d",x1:x1,x2:x2,y:y});return;}
+ ctx.strokeStyle="#fff";ctx.lineWidth=1.1*S;ctx.setLineDash([]);
+ ctx.beginPath();ctx.moveTo(x1*S,y*S);ctx.lineTo(x2*S,y*S);ctx.stroke();
+ ctx.strokeStyle="#000";ctx.lineWidth=0.47*S;ctx.setLineDash([2*S,2*S]);
+ ctx.beginPath();ctx.moveTo(x1*S,y*S);ctx.lineTo(x2*S,y*S);ctx.stroke();ctx.setLineDash([]);
+}
 function draw(){
  const d=collect();
- ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
- T(0,30,595.48,48,"【　業　務　日　報　】",{size:20.2});
+ if(!pdfOps){ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);}
+ T(X0,38.47,X1-X0,32.70,"【　業　務　日　報　】",{size:20.2});
  const L=(y,h,t,size)=>C(X0,y,COL[1]-X0,h,t,{size:size||9,fit:true});
- // 工事名・住所 83-122
- L(83,39.4,"工事名");
- C(COL[1],83,287-COL[1],39.4,d.kouji,{size:11.2});
- C(287,83,75,39.4,"住所",{size:9});
- C(362,83,X1-362,39.4,d.address,{size:9});
- // 元請・担当者・立会者・工種 122-162
- L(122.4,39.4,"元請");
- C(COL[1],122.4,287-COL[1],39.4,d.motouke,{size:11.2});
- C(287,122.4,75,19.7,"担当者",{size:9});
- C(362,122.4,97,19.7,d.tantou?d.tantou+"　　　氏":"",{size:9});
- C(459,122.4,X1-459,19.7,"工種",{size:9});
- C(287,142.1,75,19.7,"立会者",{size:9});
- C(362,142.1,97,19.7,d.tachiai?d.tachiai+"　　　氏":"",{size:9});
- C(459,142.1,X1-459,19.7,d.koushu||"地盤調査",{size:9});
- // 日付・稼働日 162-187
- L(161.8,25.4,"日付");
- C(COL[1],161.8,233-COL[1],25.4,fmtDate(d.date),{size:9});
- C(233,161.8,129.5,25.4,"～　　"+fmtDate(d.dateEnd||d.date),{size:9});
- C(362.5,161.8,42.5,25.4,"【稼働日】",{size:9,fit:true});
- C(405,161.8,X1-405,25.4,d.workDays||"1",{size:9});
- // 職長 187-226（名前・AMPM／メンバー期間）
- L(187.2,38.9,"職長");
- C(COL[1],187.2,COL[2]-COL[1],19.7,d.leader,{size:9});
- ampmCell(COL[1],206.9,COL[2]-COL[1],19.2,d.leaderAmpm);
+ // 工事名・住所 83.48-122.78
+ L(83.48,39.30,"工事名");
+ C(COL[1],83.48,287.34-COL[1],39.30,d.kouji,{size:11.2});
+ C(287.34,83.48,362.55-287.34,39.30,"住所",{size:9});
+ C(362.55,83.48,X1-362.55,39.30,d.address,{size:9,align:"left"});
+ // 元請・担当者・立会者・工種 122.78-161.96
+ L(122.78,39.18,"元請");
+ C(COL[1],122.78,287.34-COL[1],39.18,d.motouke,{size:11.2});
+ C(287.34,122.78,362.55-287.34,19.59,"担当者",{size:9});
+ R(362.55,122.78,459.24-362.55,19.59);
+ T(362.55,122.78,448.50-362.55,19.59,d.tantou,{size:9});
+ if(d.tantou)T(448.50,122.78,459.24-448.50,19.59,"氏",{size:9});
+ C(459.24,122.78,X1-459.24,19.59,"工種",{size:9});
+ C(287.34,142.37,362.55-287.34,19.59,"立会者",{size:9});
+ R(362.55,142.37,459.24-362.55,19.59);
+ T(362.55,142.37,448.50-362.55,19.59,d.tachiai,{size:9});
+ if(d.tachiai)T(448.50,142.37,459.24-448.50,19.59,"氏",{size:9});
+ C(459.24,142.37,X1-459.24,19.59,d.koushu||"地盤調査",{size:9});
+ // 日付・稼働日 161.96-187.34
+ L(161.96,25.38,"日付");
+ C(COL[1],161.96,212.16-COL[1],25.38,fmtDate(d.date),{size:9});
+ C(212.16,161.96,233.63-212.16,25.38,"～",{size:9});
+ C(233.63,161.96,362.55-233.63,25.38,fmtDate(d.dateEnd||d.date),{size:9});
+ C(362.55,161.96,405.51-362.55,25.38,"【稼働日】",{size:9,fit:true});
+ C(405.51,161.96,X1-405.51,25.38,d.workDays||"1",{size:9});
+ // 職長 187.34-226.53（名前・AMPM／メンバー期間）
+ L(187.34,39.19,"職長");
+ C(COL[1],187.34,COL[2]-COL[1],19.59,d.leader,{size:9});
+ ampmCell(COL[1],206.93,COL[2]-COL[1],19.60,d.leaderAmpm);
  for(let i=1;i<=4;i++){
-  C(COL[i+1],187.2,COL[i+2]-COL[i+1],19.7,"",{});
-  C(COL[i+1],206.9,COL[i+2]-COL[i+1],19.2,d["member"+i+"Period"]||"　月　日～　月　日",{size:7.9});
+  C(COL[i+1],187.34,COL[i+2]-COL[i+1],19.59,"",{});
+  C(COL[i+1],206.93,COL[i+2]-COL[i+1],19.60,d["member"+i+"Period"]||"　月　日～　月　日",{size:7.9});
  }
- if(d.leaderPeriod)T(COL[1],187.2,COL[2]-COL[1],19.7,"",{});
- // メンバー 226-280（名前／AMPM）
- L(226.1,54.2,"メンバー");
+ // メンバー 226.53-280.37（名前／AMPM）
+ L(226.53,53.84,"メンバー");
  for(let i=0;i<5;i++){
   const name=i===0?"":d["member"+i];
   const ampm=i===0?"":d["member"+i+"Ampm"];
-  C(COL[i+1],226.1,COL[i+2]-COL[i+1],27.3,name,{size:9});
-  if(ampm)ampmCell(COL[i+1],253.4,COL[i+2]-COL[i+1],26.9,ampm);
-  else C(COL[i+1],253.4,COL[i+2]-COL[i+1],26.9,"",{});
+  C(COL[i+1],226.53,COL[i+2]-COL[i+1],26.97,name,{size:9});
+  if(ampm)ampmCell(COL[i+1],253.50,COL[i+2]-COL[i+1],26.87,ampm);
+  else C(COL[i+1],253.50,COL[i+2]-COL[i+1],26.87,"",{});
  }
- // 使用機械 280-339
- L(280.3,58.6,"使用機械");
- gridCols(280.3,19.7);gridCols(300,19.2);gridCols(319.2,19.7);
- T(COL[1],280.3,COL[2]-COL[1],19.7,d.machine,{size:9,hg:true});
- T(COL[2],280.3,COL[3]-COL[2],19.7,d.machine2,{size:9,hg:true});
- T(COL[1],319.2,COL[2]-COL[1],19.7,fmtDateShort(d.date),{size:7.9});
- // 車両 339-378
- L(338.9,39.3,"車両");
- gridCols(338.9,19.7);gridCols(358.6,19.6);
- T(COL[1],338.9,COL[2]-COL[1],19.7,d.vehicle,{size:9,hg:true});
- T(COL[2],338.9,COL[3]-COL[2],19.7,d.vehicle2,{size:9,hg:true});
- T(COL[1],358.6,COL[2]-COL[1],19.6,fmtDateShort(d.date),{size:7.9});
- // 依頼ポイント数 378-417
- L(378.2,38.9,"依頼ポイント数",7.2);
- gridCols(378.2,19.7);gridCols(397.9,19.2);
- // 依頼ポイント数セルは真ん中の横線を消す（白で塗ってから枠と文字）
- ctx.fillStyle="#fff";ctx.fillRect((COL[1]+1)*S,(397.9-1)*S,(COL[2]-COL[1]-2)*S,2*S);
- R(COL[1],378.2,COL[2]-COL[1],38.9);
- T(COL[1],378.2,COL[2]-COL[1],38.9,d.reqPoints?d.reqPoints+"Ｐ":"",{size:14.5,color:"#000"});
- // 変更 417-437
- L(417.1,19.7,"変更");
- choiceCell(COL[1],417.1,COL[2]-COL[1],19.7,d.change);
- gridCols(417.1,19.7,1);
- // SDS・ハツリ 437-476
- L(436.8,39.4,"ＳＤＳ");
- choiceCell(COL[1],436.8,276.5-COL[1],39.4,d.sds);
- C(276.5,436.8,96.5,39.4,"ハツリ　　　➡",{size:9});
- C(373,436.8,X1-373,39.4,(d.hatsuriPoints||"")+"Ｐ",{size:15.7});
- // 追加ポイント・実施ポイント数 476-515
- L(476.2,38.8,"追加ポイント",8.3);
- R(COL[1],476.2,276.5-COL[1],38.8);
- T(COL[1],476.2,276.5-COL[1],38.8,((d.addPointsChoice==="有"||d.addPoints)?"有":"無")+"　　　　　➡",{size:9});
- C(276.5,476.2,53.5,38.8,"実施ポイント数",{size:7});
- C(330,476.2,X1-330,38.8,d.execPoints?d.execPoints+"P":"",{size:15.7,color:"#000"});
- // バラシ・遠方費・燃料伝票 515-554
- L(515,39.4,"バラシ");
- choiceCell(COL[1],515,COL[2]-COL[1],39.4,d.barashi);
- C(179.5,515,53.5,39.4,"遠方費",{size:9});
- choiceCell(233,515,416-233,39.4,d.enpou);
- C(416,515,54,39.4,"燃料伝票",{size:9});
- R(470,515,X1-470,19.7);R(470,534.7,X1-470,19.7);
- T(470,515,X1-470,19.7,(d.fuel==="有"||d.fuelSheets)?"有":"無",{size:9});
- T(470,534.7,X1-470,19.7,"（"+(d.fuelSheets||"")+"）枚",{size:9});
- // 追加請求事項 554-594
- C(X0,554.4,86.2,39.4,"追加請求事項",{size:9});
- C(115,554.4,X1-115,39.4,d.addClaim,{size:9,align:"left"});
- // 備考・自由欄 594-817
- R(X0,593.8,X1-X0,817.4-593.8);
- T(X0,593.8,60,22,"備考",{size:9});
- T(X0+54,593.8,351-(X0+54),25.4,d.biko,{size:9,align:"left",valign:"top"});
- C(351,593.8,X1-351,25.4,d.biko2,{size:9,align:"left"});
- T(X0+6,625,X1-X0-12,817.4-631,d.freeMemo,{size:9,align:"left",valign:"top"});
- // 外枠を太く
- R(X0,83,X1-X0,817.4-83,{lw:1.4});
+ // 使用機械 280.37-339.15
+ L(280.37,58.78,"使用機械");
+ gridCols(280.37,19.65);gridCols(300.02,19.54);gridCols(319.56,19.59);
+ T(COL[1],280.37,COL[2]-COL[1],19.65,d.machine,{size:9,hg:true});
+ T(COL[2],280.37,COL[3]-COL[2],19.65,d.machine2,{size:9,hg:true});
+ T(COL[1],319.56,COL[2]-COL[1],19.59,fmtDateShort(d.date),{size:7.9});
+ // 車両 339.15-378.34
+ L(339.15,39.19,"車両");
+ gridCols(339.15,19.60);gridCols(358.75,19.59);
+ T(COL[1],339.15,COL[2]-COL[1],19.60,d.vehicle,{size:9,hg:true});
+ T(COL[2],339.15,COL[3]-COL[2],19.60,d.vehicle2,{size:9,hg:true});
+ T(COL[1],358.75,COL[2]-COL[1],19.59,fmtDateShort(d.date),{size:7.9});
+ // 依頼ポイント数 378.34-417.53（真ん中の横線なし）
+ L(378.34,39.19,"依頼ポイント数",7.2);
+ gridCols(378.34,39.19);
+ T(COL[1],378.34,COL[2]-COL[1],39.19,d.reqPoints?d.reqPoints+"Ｐ":"",{size:14.5,color:"#000"});
+ // 変更 417.53-437.14
+ L(417.53,19.61,"変更");
+ choiceCell(COL[1],417.53,COL[2]-COL[1],19.61,d.change);
+ gridCols(417.53,19.61,1);
+ // SDS・ハツリ 437.14-476.33
+ L(437.14,39.19,"ＳＤＳ");
+ choiceCell(COL[1],437.14,276.60-COL[1],39.19,d.sds);
+ C(276.60,437.14,351.81-276.60,39.19,"ハツリ",{size:9});
+ C(351.81,437.14,373.29-351.81,39.19,"➡",{size:9});
+ C(373.29,437.14,X1-373.29,39.19,(d.hatsuriPoints||"")+"Ｐ",{size:15.7});
+ // 追加ポイント・実施ポイント数 476.33-515.52
+ L(476.33,39.19,"追加ポイント",8.3);
+ R(COL[1],476.33,276.60-COL[1],39.19);
+ T(COL[1],476.33,276.60-COL[1],39.19,((d.addPointsChoice==="有"||d.addPoints)?"有":"無")+"　　　　　➡",{size:9});
+ C(276.60,476.33,330.33-276.60,39.19,"実施ポイント数",{size:7});
+ C(330.33,476.33,X1-330.33,39.19,d.execPoints?d.execPoints+"P":"",{size:15.7,color:"#000"});
+ // バラシ・遠方費・燃料伝票 515.52-554.70
+ L(515.52,39.18,"バラシ");
+ choiceCell(COL[1],515.52,COL[2]-COL[1],39.18,d.barashi);
+ C(179.91,515.52,233.63-179.91,39.18,"遠方費",{size:9});
+ choiceCell(233.63,515.52,416.25-233.63,39.18,d.enpou);
+ C(416.25,515.52,469.98-416.25,39.18,"燃料伝票",{size:9});
+ R(469.98,515.52,X1-469.98,19.59);R(469.98,535.11,X1-469.98,19.59);
+ T(469.98,515.52,X1-469.98,19.59,(d.fuel==="有"||d.fuelSheets)?"有":"無",{size:9});
+ T(469.98,535.11,X1-469.98,19.59,"（"+(d.fuelSheets||"")+"）枚",{size:9});
+ // 追加請求事項 554.70-593.89
+ C(X0,554.70,115.46-X0,39.19,"追加請求事項",{size:9});
+ C(115.46,554.70,X1-115.46,39.19,d.addClaim,{size:9,align:"left"});
+ // 備考・自由欄 593.89-817.67
+ R(X0,593.89,X1-X0,817.67-593.89);
+ T(X0,593.89,COL[1]-X0,22,"備考",{size:9});
+ T(COL[1],593.89,351.81-COL[1],25.38,d.biko,{size:9,align:"left",valign:"top"});
+ C(351.81,593.89,X1-351.81,25.38,d.biko2,{size:9,align:"left"});
+ T(X0+6,625.27,X1-X0-12,817.67-631.27,d.freeMemo,{size:9,align:"left",valign:"top"});
+ // 点線境界（本物実測）
+ dottedH(287.34,X1,142.37);
+ dottedH(COL[1],X1,206.93);
+ dottedH(COL[1],X1,253.50);
+ dottedH(COL[2],X1,300.02);
+ dottedH(COL[1],X1,319.56);
+ dottedH(COL[1],X1,358.75);
+ dottedH(COL[1],X1,417.53);
+ dottedH(469.98,X1,535.11);
+ // 外枠を太く（本物実測：線幅1.53、中心 29.10/83.54/566.74/817.67）
+ R(29.10,83.54,566.74-29.10,817.67-83.54,{lw:1.53});
 }
-/* ---------- PDF生成（画像＋入力データ埋め込み） ---------- */
+/* ---------- PDF生成（ベクター文字＋入力データ埋め込み、文字選択・コピー可） ---------- */
 function b64encodeBytes(bytes){
  let s="";const CH=0x8000;
  for(let i=0;i<bytes.length;i+=CH)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));
  return btoa(s);
 }
+function pdfTextHex(str){
+ let hex="";
+ for(let i=0;i<str.length;i++)hex+=str.charCodeAt(i).toString(16).padStart(4,"0");
+ return hex;
+}
+function naturalEm(str){
+ let w=0;
+ for(const ch of str){
+  const c=ch.codePointAt(0);
+  w+=(c<0x80||(c>=0xFF61&&c<=0xFF9F))?0.5:1;
+ }
+ return w;
+}
 function makePdfBytes(){
- draw();
- const dataUrl=cv.toDataURL("image/jpeg",0.92);
- const jpeg=Uint8Array.from(atob(dataUrl.split(",")[1]),c=>c.charCodeAt(0));
+ pdfOps=[];draw();const ops=pdfOps;pdfOps=null;draw();
+ const PH=842.28;
+ const parts=["0 G 0 g"];
+ for(const op of ops){
+  if(op.t==="d"){
+   parts.push("1.10 w 1 G "+op.x1.toFixed(2)+" "+(PH-op.y).toFixed(2)+" m "+op.x2.toFixed(2)+" "+(PH-op.y).toFixed(2)+" l S 0 G 0.47 w [2 2] 0 d "+op.x1.toFixed(2)+" "+(PH-op.y).toFixed(2)+" m "+op.x2.toFixed(2)+" "+(PH-op.y).toFixed(2)+" l S [] 0 d");
+  }else if(op.t==="r"){
+   parts.push(op.lw.toFixed(2)+" w "+op.x.toFixed(2)+" "+(PH-op.y-op.h).toFixed(2)+" "+op.w.toFixed(2)+" "+op.h.toFixed(2)+" re S");
+  }else{
+   const text=op.text.replace(/➡/g,"→");
+   const nat=naturalEm(text)*op.size;
+   const tz=Math.max(30,Math.min(200,op.width/nat*100));
+   const x0=op.align==="left"?op.x:(op.align==="right"?op.x-op.width:op.x-op.width/2);
+   const yBase=PH-(op.y+op.size*0.35);
+   parts.push("BT /F1 "+op.size.toFixed(2)+" Tf 2 Tr "+Math.max(0.15,op.size*0.028).toFixed(2)+" w "+tz.toFixed(1)+" Tz 1 0 0 1 "+x0.toFixed(2)+" "+yBase.toFixed(2)+" Tm <"+pdfTextHex(text)+"> Tj ET");
+  }
+ }
+ const content=new TextEncoder().encode(parts.join("\n"));
+ const usedChars=new Set();
+ for(const op of ops)if(op.t==="x")for(const ch of op.text.replace(/➡/g,"→"))usedChars.add(ch.charCodeAt(0));
+ const codes=[...usedChars].sort((a,b)=>a-b);
+ let cmap="/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n";
+ for(let i=0;i<codes.length;i+=100){
+  const chunk=codes.slice(i,i+100);
+  cmap+=chunk.length+" beginbfchar\n";
+  for(const c of chunk){const h=c.toString(16).padStart(4,"0");cmap+="<"+h+"> <"+h+">\n";}
+  cmap+="endbfchar\n";
+ }
+ cmap+="endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend";
+ const cmapBytes=new TextEncoder().encode(cmap);
  const json=JSON.stringify({app:"nippo",version:1,data:collect()});
  const jsonBytes=new TextEncoder().encode(json);
  const marker=new TextEncoder().encode("NIPPO_DATA_V1:"+b64encodeBytes(jsonBytes)+":END");
  const enc=s=>new TextEncoder().encode(s);
  const objs=[];
- const add=(body)=>{objs.push(body);return objs.length;};
- // 1 Catalog,2 Pages,3 Page,4 Content,5 Image,6 EmbeddedFile,7 Filespec,8 Marker
- const content=enc("q 595.28 0 0 841.89 0 0 cm /Im1 Do Q");
+ // 1 Catalog,2 Pages,3 Page,4 Content,5 Font,6 EmbeddedFile,7 Filespec,8 Marker
  objs[0]=enc("<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(nippo-data.json) 7 0 R] >> >> >>");
  objs[1]=enc("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
- objs[2]=enc("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im1 5 0 R >> >> /Contents 4 0 R >>");
+ objs[2]=enc("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.48 842.28] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>");
  objs[3]=concat([enc("<< /Length "+content.length+" >>\nstream\n"),content,enc("\nendstream")]);
- objs[4]=concat([enc("<< /Type /XObject /Subtype /Image /Width "+W+" /Height "+H+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpeg.length+" >>\nstream\n"),jpeg,enc("\nendstream")]);
+ objs[4]=enc("<< /Type /Font /Subtype /Type0 /BaseFont /HeiseiKakuGo-W5 /Encoding /UniJIS-UCS2-H /DescendantFonts [9 0 R] /ToUnicode 10 0 R >>");
+ objs[9]=concat([enc("<< /Length "+cmapBytes.length+" >>\nstream\n"),cmapBytes,enc("\nendstream")]);
+ objs[8]=enc("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /HeiseiKakuGo-W5 /CIDSystemInfo << /Registry (Adobe) /Ordering (Japan1) /Supplement 2 >> /DW 1000 >>");
  objs[5]=concat([enc("<< /Type /EmbeddedFile /Params << /Size "+jsonBytes.length+" >> /Length "+jsonBytes.length+" >>\nstream\n"),jsonBytes,enc("\nendstream")]);
  objs[6]=enc("<< /Type /Filespec /F (nippo-data.json) /EF << /F 6 0 R >> >>");
  objs[7]=concat([enc("<< /Length "+marker.length+" >>\nstream\n"),marker,enc("\nendstream")]);
