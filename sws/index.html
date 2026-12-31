@@ -48,7 +48,7 @@ td.soil{cursor:pointer;background:#fffbe6}
 <button id="g25" disabled>.g25を保存</button>
 <button id="clear" disabled>データをクリア</button>
 <label><input type="checkbox" id="coltoggle" checked> 推定柱状図</label>
-<label>qa <select id="qaformula"><option value="kokuji">告示式</option><option value="juhinkyo">住品協式</option><option value="off">OFF</option></select></label>
+<label>qa <select id="qaformula"><option value="juhinkyo">住品協式</option><option value="kokuji">告示式</option><option value="off">OFF</option></select></label>
 <div id="meta" style="position:sticky;top:0;z-index:50;box-shadow:0 2px 8px #0003;background:#fff;border:1px solid #16294d;border-radius:10px;padding:12px;margin-top:14px;display:flex;flex-wrap:wrap;gap:8px">
 <label>調査名 <input id="m-name" size="24"></label>
 <label>調査住所 <input id="m-addr" size="28"></label>
@@ -112,7 +112,7 @@ function parseGTD(text,name){
   }
   return{name,header,endTime,mode,finalDepth,rows};
 }
-let qaMode='kokuji';
+let qaMode='juhinkyo';
 function qaCalc(row,wkn){
   if(qaMode==='juhinkyo')return Math.min(150,30*wkn+0.6*Math.min(row.nsw,150));
   return Math.min(120,row.isSelf?30*wkn:30+0.6*row.nsw);
