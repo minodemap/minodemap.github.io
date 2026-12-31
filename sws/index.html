@@ -33,7 +33,7 @@ td.colcell{padding:0;overflow:hidden}
 td.soil{cursor:pointer;background:#fffbe6}
 @media print{
  .edit{display:none}
- body{background:#fff}header,#drop,button,#msg{display:none}
+ body{background:#fff}header,#drop,button,#msg,#meta,#floatbar{display:none!important}
  main{padding:0}.page{box-shadow:none;margin:0;width:auto;min-height:auto;page-break-after:always;padding:6mm}
  @page{size:A4;margin:8mm}
 }
@@ -47,6 +47,19 @@ td.soil{cursor:pointer;background:#fffbe6}
 <button id="clear" disabled>データをクリア</button>
 <label><input type="checkbox" id="coltoggle" checked> 推定柱状図</label>
 <label>qa <select id="qaformula"><option value="kokuji">告示式</option><option value="juhinkyo">住品協式</option><option value="off">OFF</option></select></label>
+<div id="meta" style="background:#fff;border:1px solid #16294d;border-radius:10px;padding:12px;margin-top:14px;display:flex;flex-wrap:wrap;gap:8px">
+<label>管理番号 <input id="m-kanri" size="10"></label>
+<label>調査名 <input id="m-name" size="24"></label>
+<label>調査住所 <input id="m-addr" size="28"></label>
+<label>調査者 <input id="m-person" size="12"></label>
+<label>標高KBM <input id="m-kbm" size="8"></label>
+<label>水位 GL- <input id="m-water" size="6"> m</label>
+<label>緯度 <input id="m-lat" size="12"></label>
+<label>経度 <input id="m-lon" size="12"></label>
+<label>シリアル番号 <input id="m-serial" size="12"></label>
+<label>調査機器 <input id="m-machine" size="12" value="ジオカルテ"></label>
+<label>天候 <input id="m-weather" size="6"></label>
+</div>
 <div id="msg"></div>
 <div id="choice"></div>
 <div id="out"></div>
@@ -144,6 +157,7 @@ function colSvg(soil){
   if(soil.includes('盛土'))inner+='<path d="M0,16 L20,0" stroke="#999" stroke-width="0.5"/>';
   return `<svg width="100%" height="16" viewBox="0 0 20 16" preserveAspectRatio="none" style="display:block"><rect width="20" height="16" fill="${P[0]}"/>${inner}</svg>`;
 }
+function metaVal(id){const e=document.getElementById(id);return e?e.value:'';}
 function esc(s){return String(s).replace(/[&<>"]/g,'');}
 function render(r,idx){
   const h=r.header;
@@ -164,7 +178,11 @@ function render(r,idx){
     <td class="qacell">${(row.qa||0).toFixed(1)}</td><td class="colcell">${colSvg(row.soil)}</td><td class="graph">${bar}</td></tr>`;
   }
   const opts=r.rows.map(row=>`<option value="${row.depth}">${(row.depth/100).toFixed(2)}m</option>`).join('');
-  return `<div class="page"><div class="pagehead"><div class="mark"></div><h2>スクリューウエイト貫入試験結果</h2><span class="pno">P ${idx+1}</span></div><span class="mode">MODE ${r.mode}</span>
+  return `<div class="page"><div class="pagehead"><div class="mark"></div><h2>スクリューウエイト貫入試験結果</h2><span class="pno">P ${idx+1}</span></div><table style="margin-bottom:4px"><tr><td class="sub" style="text-align:left">管理番号 ${esc(metaVal('m-kanri'))}</td><td class="sub" style="text-align:left">調査名 ${esc(metaVal('m-name'))}</td><td class="sub">測点番号 ${+h[4]}</td></tr>
+<tr><td class="sub" style="text-align:left">調査住所 ${esc(metaVal('m-addr'))}</td><td class="sub" style="text-align:left">調査者 ${esc(metaVal('m-person'))}</td><td class="sub">試験深度 ${(r.finalDepth/100).toFixed(2)}ｍ</td></tr>
+<tr><td class="sub" style="text-align:left">${date}</td><td class="sub" style="text-align:left">標高 KBM ${esc(metaVal('m-kbm'))}　水位 孔内 GL-${esc(metaVal('m-water'))}ｍ</td><td class="sub">天候 ${esc(metaVal('m-weather'))}</td></tr>
+<tr><td class="sub" style="text-align:left">緯度 ${esc(metaVal('m-lat'))}　経度 ${esc(metaVal('m-lon'))}</td><td class="sub" style="text-align:left">シリアル番号 ${esc(metaVal('m-serial'))}</td><td class="sub">調査機器 ${esc(metaVal('m-machine'))}</td></tr></table>
+<span class="mode">MODE ${r.mode}</span>
   <table><colgroup><col style="width:7%"><col style="width:6%"><col style="width:6%"><col style="width:8%"><col style="width:8%"><col style="width:7%"><col style="width:8%"><col style="width:10%"><col style="width:7%"><col style="width:8%"><col style="width:25%"></colgroup><tr><td class="title" colspan="8">ジオカルテ　サウンディング試験結果　[25cmまるめ ]</td><td class="title">P ${idx+1}</td></tr>
   <tr><td class="sub" colspan="6">試験コード ${code}</td><td class="sub" colspan="3">最終貫入深さ　${(r.finalDepth/100).toFixed(2)}ｍ</td></tr>
   <tr><td class="sub" colspan="6">${date}</td><td class="sub" colspan="3">測点番号　${+h[4]}</td></tr>
@@ -277,6 +295,7 @@ file.onchange=()=>handle([...file.files]);
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over');};
 drop.ondragleave=()=>drop.classList.remove('over');
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');handle([...e.dataTransfer.files]);};
+document.querySelectorAll('#meta input').forEach(i=>i.oninput=()=>{if(results.length)redraw();});
 document.getElementById('print').onclick=()=>window.print();
 document.getElementById('qaformula').onchange=e=>{qaMode=e.target.value;
   for(const r of results){let prev=0;for(const row of r.rows){recompute(row,prev);prev=row.depth;}}
