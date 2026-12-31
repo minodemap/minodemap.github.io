@@ -214,13 +214,11 @@ function render(r,idx){
 <span class="mode">MODE ${r.mode}</span>
 <table><colgroup><col style="width:7%"><col style="width:6%"><col style="width:6%"><col style="width:8%"><col style="width:8%"><col style="width:7%"><col style="width:8%"><col style="width:13%"><col style="width:7%"><col style="width:8%"><col style="width:22%"></colgroup><tr><th>貫入深さ<br>D<br>[m]</th><th>荷重<br>Wsw<br>(kN)</th><th>荷重<br>Wsw<br>(kgf)</th>
   <th>半回転数<br>Na</th><th>1mあたり<br>半回転数<br>Nsw</th><th>土質</th><th>換算Ｎ値</th><th>観察</th><th class="qacell">換算<br>qa</th><th class="colcell">推定<br>柱状図</th>
-  <th style="position:relative;text-align:left;font-size:9px">
-<span style="position:absolute;left:1%">荷重</span>
-<span style="position:absolute;left:34%">1mあたりの半回転数(Nsw)</span><br>
-<span style="position:absolute;left:0%">0.00</span><span style="position:absolute;left:9%">0.50</span><span style="position:absolute;left:18%">1.00(kN)</span><br>
-<span style="position:absolute;left:1%">0</span><span style="position:absolute;left:9%">50</span><span style="position:absolute;left:18%">100(kgf)</span>
-<span style="position:absolute;left:18%">0</span><span style="position:absolute;left:50%">100</span><span style="position:absolute;left:83%">200</span>
-&nbsp;</th></tr>
+  <th style="position:relative;text-align:left;font-size:9px;height:42px">
+<span style="position:absolute;left:0;top:0">荷重</span><span style="position:absolute;left:38%;top:0">1mあたり半回転数(Nsw)</span>
+<span style="position:absolute;left:0;top:14px">0</span><span style="position:absolute;left:8%;top:14px">50</span><span style="position:absolute;left:15%;top:14px">100kgf</span>
+<span style="position:absolute;left:18%;top:28px">0</span><span style="position:absolute;left:50%;top:28px">100</span><span style="position:absolute;left:83%;top:28px">200</span>
+</th></tr>
   ${trs}</table></div>`;
 }
 async function handle(files){
