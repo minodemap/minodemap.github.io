@@ -166,6 +166,9 @@ function colOverlay(r,total){
     else if(row.soil.includes('砂'))inner+=Array.from({length:24},(_,k)=>`<circle cx="${(k%6)*3.5+2}" cy="${y+Math.floor(k/6)*4+2}" r="0.7" fill="#8a6d1f"/>`).join('');
     else inner+=`<path d="M0,${y+2} H20 M0,${y+5} H20 M0,${y+8} H20 M0,${y+11} H20 M0,${y+14} H20" stroke="#4a7fb5" stroke-width="0.5"/>`;
   });
+  // boundary lines
+  r.rows.forEach((row,i)=>{const y=(i+1)*16;const change=i<r.rows.length-1&&r.rows[i+1].soil!==row.soil;
+    inner+=`<line x1="0" y1="${y}" x2="20" y2="${y}" stroke="#333" stroke-width="${change?0.8:0.25}"/>`;});
   let a=0;
   while(a<r.rows.length){if(!r.rows[a].soil.includes('盛土')){a++;continue;}let b=a;while(b<r.rows.length-1&&r.rows[b+1].soil.includes('盛土'))b++;
     inner+=`<path d="M0,${(b+1)*16} L20,${a*16} M0,${a*16} L20,${(b+1)*16}" stroke="#555" stroke-width="0.6" fill="none"/>`;a=b+1;}
