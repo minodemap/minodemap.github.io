@@ -33,7 +33,7 @@ canvas{width:100%;height:auto;border:1px solid #b9c4d4;background:#fff}
 <header>
 <img src="../tools/icon.svg" alt="MINODE" onerror="this.style.display='none'">
 <div><h1>業務日報作成</h1><p>㈱みので建設 — 入力してPDFを出力。出力したPDFは「開く」から読み込むと再編集できます</p></div>
-<span class="ver">2026-12-31版6</span>
+<span class="ver">2026-12-31版7</span>
 </header>
 <main>
 <div id="form"></div>
@@ -317,7 +317,7 @@ function draw(){
  // 追加請求事項 554-594
  C(X0,554.4,86.2,39.4,"追加請求事項",{size:11});
  C(115,554.4,X1-115,39.4,d.addClaim,{size:11,align:"left"});
- // 備考・自由欄 594-817（処分先・経費なし）
+ // 備考・自由欄 594-817
  R(X0,593.8,X1-X0,817.4-593.8);
  T(X0,593.8,60,22,"備考",{size:11});
  T(X0+54,593.8,351-(X0+54),25.4,d.biko,{size:11,align:"left",valign:"top"});
