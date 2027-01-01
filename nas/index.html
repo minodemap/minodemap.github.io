@@ -118,7 +118,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--navy)}
 <body>
 <header>
   <button class="hbtn" id="treeBtn" type="button">☰ フォルダ</button>
-  <h1>NASファイラー <span style="font-size:11px;color:#c7d3e6;font-weight:400;white-space:nowrap">2026-12-31版7</span></h1>
+  <h1>NASファイラー <span style="font-size:11px;color:#c7d3e6;font-weight:400;white-space:nowrap">2027-01-02版8</span></h1>
   <span class="sub">会社の共有フォルダ（QuickConnect経由）／同期ではなく、その場で見て操作します</span>
   <span class="sp"></span>
   <span id="accountLabel"></span>
@@ -219,7 +219,7 @@ const store = {
   set view(v){ localStorage.setItem("nasfiler.view", v); },
 };
 let sid = store.sid, account = store.account;
-let shares = [], items = [], currentPath = null; // null = 共有フォルダ一覧
+let shares = [], items = [], currentPath = null, sharesError = ""; // null = 共有フォルダ一覧
 let selected = new Set(), clipboard = null, searchResults = null;
 function hashQuery(){ const m=/(?:^#|&)q=([^&]*)/.exec(location.hash||""); if(!m) return ""; try{ return decodeURIComponent(m[1].replace(/\+/g," ")).trim(); }catch(e){ return ""; } }
 function hashPath(){ const m=/(?:^#|&)path=([^&]*)/.exec(location.hash||""); if(!m) return ""; try{ return decodeURIComponent(m[1].replace(/\+/g," ")).trim(); }catch(e){ return ""; } }
@@ -318,7 +318,8 @@ async function initAfterLogin(){
   loading(true,"共有フォルダを読み込み中…");
   try{
     const r = await api("shares");
-    if(!r.ok){ toast(errText(r)); return; }
+    if(!r.ok){ sharesError = errText(r); toast(sharesError); renderAll(); return; }
+    sharesError = "";
     shares = (r.data.shares||[]).map(normalize);
     treeChildren.clear(); treeOpen.clear();
     const saved = store.path;
@@ -368,7 +369,9 @@ async function reload(){
   loading(true,"読み込み中…");
   try{
     if(p===null){
-      const r=await api("shares"); if(r.ok){ shares=(r.data.shares||[]).map(normalize); items=shares.slice(); }
+      const r=await api("shares");
+      if(r.ok){ sharesError=""; shares=(r.data.shares||[]).map(normalize); items=shares.slice(); }
+      else { sharesError=errText(r); toast(sharesError); }
     }else items=await fetchList(p);
     selected=new Set([...selected].filter(x=>items.some(i=>i.path===x)));
     renderAll();
@@ -424,7 +427,7 @@ function renderCrumbs(){
 }
 function renderTree(){
   const body=$("treeBody");
-  body.innerHTML=shares.map(s=>treeNode(s,0)).join("")||`<div class="mut" style="padding:8px">共有フォルダがありません</div>`;
+  body.innerHTML=shares.map(s=>treeNode(s,0)).join("")||`<div class="mut" style="padding:8px">${sharesError?"読み込めませんでした":"共有フォルダがありません"}</div>`;
   body.querySelectorAll(".trow").forEach(row=>{
     const path=row.dataset.path;
     row.onclick=(e)=>{
@@ -487,7 +490,7 @@ function renderList(){
   if(!arr.length){
     empty.style.display="block";
     empty.innerHTML=searchResults?"見つかりませんでした":
-      (currentPath===null?"共有フォルダがありません":"このフォルダは空です<br><span style='font-size:12.5px'>ファイルをドラッグ＆ドロップ、または「アップロード」から入れられます</span>");
+      (currentPath===null?(sharesError?`共有フォルダを読み込めませんでした<br><span style='font-size:12.5px'>${esc(sharesError)}</span><br><button class="tbtn" style="margin-top:10px" onclick="reload()">もう一度読み込む</button>`:"共有フォルダがありません"):"このフォルダは空です<br><span style='font-size:12.5px'>ファイルをドラッグ＆ドロップ、または「アップロード」から入れられます</span>");
   }else empty.style.display="none";
   document.querySelectorAll(".item").forEach(el=>bindItem(el));
   const all=$("checkAll");
